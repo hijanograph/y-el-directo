@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bus Torre del Mar - Málaga</title>
+<title>¿Y el directo?</title>
 <style>
 :root{--fondo:#f4f6f8;--caja:#fff;--texto:#17212b;--suave:#5c6b7a;--acento:#0a6c74}
 @media(prefers-color-scheme:dark){:root{--fondo:#11171d;--caja:#1b242d;--texto:#e8eef3;--suave:#9aabbb;--acento:#4fc3cc}}
@@ -21,21 +21,21 @@ label{display:block;margin:10px 0}
 </style>
 </head>
 <body>
-<h1>Bus Torre del Mar · Málaga</h1>
+<h1>¿Y el directo?</h1>
 <nav role="tablist">
-  <button data-tab="a_malaga">T. del Mar → Málaga</button>
-  <button data-tab="a_tdm">Málaga → T. del Mar</button>
+  <button data-tab="a_malaga">Hacia Málaga</button>
+  <button data-tab="a_tdm">Hacia Torre del Mar</button>
   <button data-tab="plan">Programar</button>
 </nav>
 <p class="dia" id="dia"></p>
 <form id="form" hidden>
-  <label>Trayecto <select id="sentido"><option value="a_malaga">Torre del Mar → Málaga</option><option value="a_tdm">Málaga → Torre del Mar</option></select></label>
+  <label>Trayecto <select id="sentido"><option value="a_malaga">Hacia Málaga</option><option value="a_tdm">Hacia Torre del Mar</option></select></label>
   <label>Día <input type="date" id="fecha" required></label>
-  <label>Hora de salida (a partir de) <input type="time" id="hora" required></label>
-  <button type="button" id="guardar">Guardar este trayecto</button>
+  <label>Hora de salida <input type="time" id="hora" required></label>
+  <button type="button" id="guardar">Buscar</button>
   <div id="guardados"></div>
 </form>
-<main id="lista">Cargando horarios…</main>
+<main id="lista">Buscando…</main>
 <p class="nota"><small id="pie"></small></p>
 <script>
 "use strict";
