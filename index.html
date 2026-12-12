@@ -5,10 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>¿Y el directo?</title>
 <meta name="description" content="Próximos autobuses entre Torre del Mar y Málaga.">
+<script>
+try { const t = localStorage.getItem("tema"); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
 <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
 <header>
+  <div class="barra">
+    <button type="button" id="tema" class="icono">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+    </button>
+    <button type="button" id="compartir" class="icono" aria-label="Compartir fecha y horarios en pantalla" title="Compartir fecha y horarios">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 12v8h14v-8"/></svg>
+    </button>
+  </div>
   <h1>¿... y el directo?</h1>
   <div class="tabs" role="tablist" aria-label="Sentido del viaje">
     <button type="button" role="tab" id="tab-a_malaga" data-sentido="a_malaga" aria-controls="panel">Hacia Málaga</button>
@@ -16,6 +27,7 @@
   </div>
 </header>
 
+<div class="pagina">
 <main id="panel" role="tabpanel" tabindex="0">
   <form id="form" aria-label="Fecha y hora de salida">
     <label>Día <input type="date" id="fecha"></label>
@@ -24,7 +36,10 @@
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
     </button>
   </form>
-  <p id="dia" class="dia"></p>
+  <div class="cabecera-dia">
+    <p id="dia" class="dia"></p>
+  </div>
+  <p id="enlace" class="enlace" role="status"></p>
   <p id="red" class="aviso" role="status" hidden></p>
   <p id="resumen" class="oculto" aria-live="polite"></p>
 
@@ -42,14 +57,15 @@
     </section>
     <section id="seccion-ruta" class="ruta" aria-labelledby="t-ruta">
       <h2 id="t-ruta">De ruta<small>con varias paradas</small></h2>
+      <p id="nombre-ruta" class="nombre"></p>
       <ol id="ruta"></ol>
     </section>
   </div>
   <noscript><p>Esta página necesita JavaScript para mostrar los horarios.</p></noscript>
 </main>
 
-<section class="info" aria-labelledby="t-info">
-  <h2 id="t-info">Sobre esta página</h2>
+<details class="info" id="info">
+  <summary><h2>Sobre esta página</h2></summary>
   <p>Desde la entrada a la red del Consorcio Metropolitano de Transportes del Area de Málaga en mayo de 2026, disfrutamos de una tarifa reducida a cambio de la reducción de algunos servicios, como la información clara y accesible sobre horarios de salida y llegada. Esta web sin ánimo de lucro nace para acabar con dicho problema.</p>
   <h3>Cómo se lee</h3>
   <ul>
@@ -58,10 +74,11 @@
     <li><strong>Solo Estación:</strong> única parada disponible en Málaga.</li>
   </ul>
   <h3>Quiero comprobar otras fechas</h3>
-  <p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de ella. Para volver, pulsa el botón de la flecha circular. No se pueden consultar fechas pasadas.</p>
+  <p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de ella. Para volver, pulsa el botón de la flecha circular. No se pueden consultar fechas pasadas. Con el botón de compartir, arriba, puedes enviar a otra persona la fecha, los horarios en pantalla y un enlace.</p>
   <h3>Ten en cuenta</h3>
   <p>No se muestra la posición real del autobús. Los festivos son los de Málaga capital.</p>
-</section>
+</details>
+</div>
 
 <footer id="pie"></footer>
 
@@ -70,7 +87,7 @@
 const $ = id => document.getElementById(id);
 const MARGEN = 20;
 const pestanas = [...document.querySelectorAll("[role=tab]")];
-let datos, sentido = "a_malaga", enVivo = true, firma = "", listaDia = false;
+let datos, sentido = "a_malaga", enVivo = true, firma = "", listaDia = false, enPantalla = null;
 
 function ahora() {
   const p = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Madrid", dateStyle: "short", timeStyle: "short"}).format(new Date());
@@ -122,21 +139,32 @@ function cuenta(m) {
 }
 function elemento(v, siguiente, conCuenta) {
   const li = el("li", "", v.faltan < 0 ? "viaje pasada" : siguiente ? "viaje siguiente" : "viaje");
-  if (siguiente) li.append(el("p", conCuenta ? cuenta(v.faltan) : "Primera salida", "cuenta"));
+  if (siguiente && conCuenta) li.append(el("p", cuenta(v.faltan), "cuenta"));
   const sale = el("time", v.sale);
   sale.dateTime = `${v.fecha}T${v.sale}`;
-  li.append(el("span", "Salida", "oculto"), sale, el("span", `llega ${redondear(v.llega)}`, "llegada"), el("span", v.linea, "codigo"));
-  if (v.paradas === "estacion") li.append(el("p", "Solo estación de autobuses (no para en Muelle Heredia)", "parada"));
-  if (v.paradas === "heredia") li.append(el("p", "Solo Muelle Heredia (no para en la estación)", "parada"));
-  if (v.faltan < 0 && v.faltan >= -MARGEN) li.append(el("p", "Ya debería haber salido", "salido"));
+  li.append(el("span", "Salida", "oculto"), sale, el("span", `llega ${redondear(v.llega)}`, "llegada"),
+    el("span", `${duracion(v)} de viaje`, "duracion amplio"), el("span", v.linea, "codigo"));
+  const nombre = nombreLinea(v);
+  if (nombre) li.append(el("p", nombre, "nombre"));
+  if (v.paradas !== "ambas" && v.paradas) {
+    const est = v.paradas === "estacion";
+    li.append(el("p", est ? "Solo estación" : "Solo Muelle Heredia", "parada movil"),
+      el("p", est ? "Solo estación de autobuses (no para en Muelle Heredia)" : "Solo Muelle Heredia (no para en la estación)", "parada amplio"));
+  }
+  if (v.faltan < 0 && v.faltan >= -MARGEN) li.prepend(el("p", "Debería haber salido", "salido"));
   if (circula(v.frec, v.fecha) === null) li.append(el("p", `Comprobar días: ${v.frec}`, "parada"));
   return li;
+}
+const nombreLinea = v => datos.nombres?.[v.linea] ?? "";
+function duracion(v) {
+  const m = (minutos(v.fecha, v.sale, v.fecha, v.llega) + 1440) % 1440, h = Math.floor(m / 60);
+  return (h ? `${h} h ` : "") + `${m % 60} min`;
 }
 function deRuta(v, siguiente, conCuenta) {
   const li = el("li", "", v.faltan < 0 ? "pasada" : "");
   const sale = el("time", v.sale);
   sale.dateTime = `${v.fecha}T${v.sale}`;
-  li.append(sale);
+  li.append(sale, el("span", `llega ${redondear(v.llega)}`, "amplio"));
   if (siguiente && conCuenta) li.append(el("span", cuenta(v.faltan).replace("Sale en", "en").replace("Sale ahora", "ahora")));
   if (v.faltan < 0) li.append(el("span", "debería haber salido", "salido"));
   return li;
@@ -159,11 +187,11 @@ function pintar(anunciar) {
   $("horarios").hidden = !fecha || !hora;
   if (!fecha || !hora) { $("dia").textContent = "Elige día y hora."; return; }
   const tipo = tipoDia(fecha);
-  $("dia").textContent = bonita(fecha) + (tipo === "Sábado" ? "" : ` (${tipo})`);
+  $("dia").textContent = `${bonita(fecha)} (${tipo === "Festivo" ? "festivo" : "laborable"})`;
   $("seccion-ruta").hidden = listaDia;
   $("t-directos").textContent = listaDia ? "Todos los directos del día" : "Directo";
   const desde = listaDia && fecha !== a.fecha ? "00:00" : hora;
-  const conCuenta = enVivo || (listaDia && fecha === a.fecha);
+  const conCuenta = enVivo;
 
   const grupos = [["directos", false], ["ruta", true]].map(([id, esRuta]) => ({id, ...salidas(esRuta, fecha, desde)}));
   const resumen = grupos.map(g => `${g.id}: ${g.proximas[0] ? "próxima a las " + g.proximas[0].sale : "sin más salidas"}`).join(". ");
@@ -171,9 +199,12 @@ function pintar(anunciar) {
   const nueva = JSON.stringify([enVivo, listaDia, fecha, grupos]);
   if (nueva === firma) return;
   firma = nueva;
+  enPantalla = {fecha, grupos};
+  const ruta = datos.viajes.find(v => v.linea === "M-260");
+  $("nombre-ruta").textContent = ruta ? `M-260 · ${nombreLinea(ruta)}` : "";
   for (const g of grupos) {
     const crear = g.id === "ruta" ? deRuta : elemento;
-    const items = [...g.pasadas.map(v => crear(v, false, conCuenta)), ...g.proximas.map((v, i) => crear(v, i === 0, conCuenta))];
+    const items = [...g.pasadas.map(v => crear(v, false, conCuenta)), ...g.proximas.map((v, i) => crear(v, enVivo && i === 0, conCuenta))];
     if (!g.proximas.length) {
       const dia = fecha === ahora().fecha ? "hoy" : "este día";
       items.push(el("li", `No habrá más salidas ${dia}. Puedes buscar otro día con los botones de fecha y hora.`, "vacio"));
@@ -192,7 +223,7 @@ async function cargar() {
     if (!r.ok) throw new Error(r.status);
     datos = await r.json();
     const vieja = (Date.now() - Date.parse(datos.actualizado)) / 86400000 > 7;
-    $("pie").textContent = `Fuente: Consorcio de Transporte Metropolitano del Área de Málaga (ctmam.es). Horarios descargados el ${corta(datos.actualizado)}.` +
+    $("pie").textContent = `Fuente: Consorcio de Transporte Metropolitano del Área de Málaga (ctmam.es). Lista actualizada el ${corta(datos.actualizado)} a las ${datos.actualizado.slice(11, 16)} (hora peninsular).` +
       (vieja ? " Tienen más de una semana: conviene comprobarlos en la web oficial." : "");
     $("cargando").hidden = true; $("error").hidden = true; $("horarios").hidden = false;
     pintar(true);
@@ -213,7 +244,57 @@ pestanas.forEach((b, i) => {
 $("form").onsubmit = e => e.preventDefault();
 $("fecha").onclick = $("fecha").onchange = () => { enVivo = false; listaDia = true; pintar(true); };
 $("hora").onchange = () => { enVivo = false; pintar(true); };
-$("sincronizar").onclick = () => { enVivo = true; listaDia = false; pintar(true); cargar(); };
+function textoCompartir() {
+  const trayecto = sentido === "a_malaga" ? "Torre del Mar → Málaga" : "Málaga → Torre del Mar";
+  const lineas = [`Bus ${trayecto}`, $("dia").textContent];
+  for (const g of enPantalla.grupos) {
+    if (g.id === "ruta" && listaDia) continue;
+    const horas = g.proximas.map(v => g.id === "ruta" ? v.sale : `${v.sale} (${v.linea})`);
+    lineas.push(`${g.id === "ruta" ? "De ruta (M-260)" : "Directos"}: ${horas.join(", ") || "sin más salidas"}`);
+  }
+  return lineas.join("\n");
+}
+$("compartir").onclick = async () => {
+  if (!enPantalla || $("horarios").hidden) return;
+  const url = new URL(location.pathname, location.origin);
+  url.search = new URLSearchParams({fecha: enPantalla.fecha, sentido});
+  const texto = textoCompartir();
+  try {
+    if (navigator.share) await navigator.share({title: "¿Y el directo?", text: texto, url: url.href});
+    else { await navigator.clipboard.writeText(`${texto}\n${url.href}`); $("enlace").textContent = "Horarios y enlace copiados."; }
+  } catch (e) {
+    if (e.name !== "AbortError") $("enlace").textContent = `Copia este enlace: ${url.href}`;
+  }
+};
+// Tema: sigue al dispositivo hasta que se elige uno
+const oscuro = matchMedia("(prefers-color-scheme: dark)");
+const temaActual = () => document.documentElement.dataset.theme || (oscuro.matches ? "dark" : "light");
+function rotularTema() {
+  const texto = temaActual() === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro";
+  $("tema").setAttribute("aria-label", texto);
+  $("tema").title = texto;
+}
+$("tema").onclick = () => {
+  const t = temaActual() === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("tema", t); } catch {}
+  rotularTema();
+};
+oscuro.addEventListener("change", rotularTema);
+rotularTema();
+const ancho = matchMedia("(min-width: 48rem)");
+const plegar = () => $("info").open = ancho.matches;
+ancho.addEventListener("change", plegar);
+plegar();
+function leerEnlace() {
+  const q = new URLSearchParams(location.search), f = q.get("fecha");
+  if (q.get("sentido") === "a_tdm") sentido = "a_tdm";
+  if (!f) return;
+  $("fecha").value = f;
+  if ($("fecha").value && f >= ahora().fecha) { enVivo = false; listaDia = true; }
+  else $("enlace").textContent = "La fecha del enlace ya ha pasado o no es válida. Se muestra el horario actual.";
+}
+$("sincronizar").onclick = () => { history.replaceState(null, "", location.pathname); $("enlace").textContent = ""; enVivo = true; listaDia = false; pintar(true); cargar(); };
 $("reintentar").onclick = cargar;
 addEventListener("online", () => { estadoRed(); cargar(); });
 addEventListener("offline", estadoRed);
@@ -221,7 +302,9 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { pi
 setInterval(() => { if (enVivo) pintar(); }, 10000);
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+setInterval(cargar, 15 * 60 * 1000);
 estadoRed();
+leerEnlace();
 pintar();
 cargar();
 </script>
