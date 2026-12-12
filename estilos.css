@@ -3,8 +3,9 @@
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
   --t-xs:.8rem;--t-s:.875rem;--t-m:1rem;--t-l:1.25rem;--t-xl:1.625rem;--t-xxl:2.375rem;
   --borde:1px solid var(--linea)}
-@media (prefers-color-scheme:dark){:root{
-  --fondo:#121211;--caja:#1a1a19;--texto:#eeece8;--suave:#a9a6a0;--linea:#393733;--acento:#93bde6;--aviso:#f0b35a;--aviso-fondo:#2e2414}}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--fondo:#121211;--caja:#1a1a19;--texto:#eeece8;--suave:#a9a6a0;--linea:#393733;--acento:#93bde6;--aviso:#f0b35a;--aviso-fondo:#2e2414}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fondo:#121211;--caja:#1a1a19;--texto:#eeece8;--suave:#a9a6a0;--linea:#393733;--acento:#93bde6;--aviso:#f0b35a;--aviso-fondo:#2e2414}}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -45,7 +46,12 @@ ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .viaje .cuenta{font-size:var(--t-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acento)}
 .pasada{background:transparent;border-style:dashed}
 .pasada time,.pasada .llegada{color:var(--suave);font-weight:400}
-.viaje .salido,.aviso{color:var(--aviso);background:var(--aviso-fondo);padding:4px 10px}
+.aviso{color:var(--aviso);background:var(--aviso-fondo);padding:4px 10px}
+.viaje .salido{font-size:var(--t-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--aviso)}
+.cabecera-dia{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px}
+.cabecera-dia .dia{margin:0}
+.enlace{font-size:var(--t-s);color:var(--suave);overflow-wrap:anywhere}
+.enlace:empty{display:none}
 .vacio{color:var(--suave);font-size:var(--t-s)}
 
 .ruta{margin-top:32px;padding:16px;border:var(--borde);border-radius:2px;color:var(--suave)}
@@ -57,7 +63,7 @@ ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .ruta .pasada{border-style:solid;border-width:0}
 .ruta li+li.pasada{border-left-width:1px}
 .ruta .pasada time{color:var(--suave);font-weight:400}
-.ruta .salido{color:var(--aviso)}
+.ruta .salido{color:var(--aviso);font-style:italic}
 .ruta .vacio{display:block;animation:none;background:none;border:0;padding:4px 0;text-align:left}
 
 .cargando{display:grid;gap:12px;margin-top:24px}
@@ -65,10 +71,34 @@ ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .error{border:1px solid var(--aviso);background:var(--aviso-fondo);padding:20px;margin-top:16px}
 
 .info{margin-top:48px;border-top:4px solid var(--texto);font-size:var(--t-s)}
-.info h2{margin-top:20px;border:0;padding:0;font-size:var(--t-xl)}
+.info h2{border:0;padding:0;font-size:var(--t-l)}
 .info ul{margin:0;padding-left:20px}
 .info li{margin-bottom:8px}
 footer{margin-top:32px;padding-top:16px;border-top:var(--borde);font-size:var(--t-xs);color:var(--suave)}
+
+.barra{display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px}
+.icono{display:grid;place-items:center;width:44px;height:44px;padding:0}
+.amplio{display:none}
+.nombre{color:var(--texto);font-size:var(--t-s);font-weight:600}
+.viaje p.nombre{font-weight:500}
+.ruta .nombre{color:var(--suave);font-weight:400;margin-bottom:8px}
+.info summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;list-style:none;min-height:56px}
+.info summary::-webkit-details-marker{display:none}
+.info summary::after{content:"+";font-size:var(--t-xl)}
+.info[open] summary::after{content:"−"}
+.info summary h2{margin:0}
+
+@media (min-width:48rem){
+  body{max-width:62rem;padding:32px 32px 48px}
+  h1{font-size:2.75rem}
+  .pagina{display:grid;grid-template-columns:minmax(0,1fr) 18rem;gap:48px;align-items:start}
+  .amplio{display:block}
+  .movil{display:none}
+  .viaje .duracion{color:var(--suave);font-size:var(--t-s)}
+  .info{margin-top:20px}
+  .info summary{pointer-events:none}
+  .info summary::after{display:none}
+}
 
 @keyframes entrar{from{opacity:0;transform:translateY(4px)}}
 @keyframes latido{to{opacity:.4}}
