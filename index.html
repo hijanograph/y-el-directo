@@ -19,8 +19,8 @@
 <main id="panel" role="tabpanel" tabindex="0">
   <form id="form" aria-label="Fecha y hora de salida">
     <label>Día <input type="date" id="fecha"></label>
-    <label>Salida <input type="time" id="hora"></label>
-    <button type="button" id="volver" hidden>Volver a ahora</button>
+    <label id="campo-hora">Salida <input type="time" id="hora"></label>
+    <button type="button" id="sincronizar">Sincronizar con la fecha actual</button>
   </form>
   <p id="dia" class="dia"></p>
   <p id="red" class="aviso" role="status" hidden></p>
@@ -38,7 +38,7 @@
       <h2 id="t-directos">Directo</h2>
       <ol id="directos"></ol>
     </section>
-    <section aria-labelledby="t-ruta">
+    <section id="seccion-ruta" class="ruta" aria-labelledby="t-ruta">
       <h2 id="t-ruta">De ruta<small>con varias paradas</small></h2>
       <ol id="ruta"></ol>
     </section>
@@ -56,7 +56,7 @@
     <li><strong>Solo Estación/solo Muelle Heredia:</strong> única parada de las dos disponibles en Málaga.</li>
   </ul>
   <h3>Quiero comprobar otras fechas</h3>
-  <p>Cambia la fecha o la hora y la lista se actualiza al momento.</p>
+  <p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de ella. Para volver, pulsa <em>Sincronizar con la fecha actual</em>.</p>
   <h3>Ten en cuenta</h3>
   <p>No se muestra la posición real del autobús. Los festivos son los de Málaga capital.</p>
 </section>
@@ -68,7 +68,7 @@
 const $ = id => document.getElementById(id);
 const MARGEN = 20;
 const pestanas = [...document.querySelectorAll("[role=tab]")];
-let datos, sentido = "a_malaga", enVivo = true, firma = "";
+let datos, sentido = "a_malaga", enVivo = true, firma = "", listaDia = false;
 
 function ahora() {
   const p = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Madrid", dateStyle: "short", timeStyle: "short"}).format(new Date());
@@ -82,14 +82,19 @@ const minutos = (fecha, hora, f, h) => (Date.parse(`${f}T${h}:00Z`) - Date.parse
 
 function tipoDia(f) {
   const s = aFecha(f).getUTCDay();
-  if (s === 0 || datos.festivos.includes(f)) return "Domingo/festivo";
-  return s === 6 ? "Sábado" : "Diario (laborable)";
+  if (s === 0 || datos.festivos.includes(f)) return "Festivo";
+  return s === 6 ? "Sábado" : "Laborable";
 }
 function circula(frec, f) {
-  const t = tipoDia(f), lab = t.startsWith("Diario"), sab = t === "Sábado", fest = t.startsWith("Domingo");
+  const t = tipoDia(f), lab = t === "Laborable", sab = t === "Sábado", fest = t === "Festivo";
   const reglas = {"diari": true, "diario": true, "l-v": lab, "lslab": lab || sab, "slab": sab,
                   "df": fest, "sdf": sab || fest, "l-v,d": lab || fest};
   return reglas[frec.replace(/ /g, "")] ?? null;
+}
+function redondear(h) {
+  const [hh, mm] = h.split(":").map(Number);
+  const t = (Math.floor((hh * 60 + mm) / 5) + 1) * 5 % 1440;
+  return [Math.floor(t / 60), t % 60].map(n => String(n).padStart(2, "0")).join(":");
 }
 function salidas(esRuta, fecha, hora) {
   const margen = enVivo ? MARGEN : 0;
@@ -98,6 +103,7 @@ function salidas(esRuta, fecha, hora) {
     .map(v => ({...v, fecha: f, faltan: minutos(fecha, hora, f, v.sale)}))
     .sort((a, b) => a.faltan - b.faltan);
   const hoy = delDia(fecha);
+  if (listaDia && !esRuta) return {pasadas: hoy.filter(v => v.faltan < 0), proximas: hoy.filter(v => v.faltan >= 0)};
   const pasadas = [...delDia(sumar(fecha, -1)), ...hoy].filter(v => v.faltan < 0 && v.faltan >= -margen);
   return {pasadas, proximas: hoy.filter(v => v.faltan >= 0).slice(0, 3)};
 }
@@ -112,16 +118,25 @@ function cuenta(m) {
   const h = Math.floor(m / 60), r = m % 60;
   return "Sale en " + (h ? `${h} h ` : "") + (r ? `${r} min` : "");
 }
-function elemento(v, siguiente) {
+function elemento(v, siguiente, conCuenta) {
   const li = el("li", "", v.faltan < 0 ? "viaje pasada" : siguiente ? "viaje siguiente" : "viaje");
-  if (siguiente) li.append(el("p", enVivo ? cuenta(v.faltan) : "Primera salida", "cuenta"));
+  if (siguiente) li.append(el("p", conCuenta ? cuenta(v.faltan) : "Primera salida", "cuenta"));
   const sale = el("time", v.sale);
   sale.dateTime = `${v.fecha}T${v.sale}`;
-  li.append(el("span", "Salida", "oculto"), sale, el("span", `llega ${v.llega}`, "llegada"), el("span", v.linea, "codigo"));
+  li.append(el("span", "Salida", "oculto"), sale, el("span", `llega ${redondear(v.llega)}`, "llegada"), el("span", v.linea, "codigo"));
   if (v.paradas === "estacion") li.append(el("p", "Solo estación de autobuses (no para en Muelle Heredia)", "parada"));
   if (v.paradas === "heredia") li.append(el("p", "Solo Muelle Heredia (no para en la estación)", "parada"));
-  if (v.faltan < 0) li.append(el("p", "Ya debería haber salido", "salido"));
+  if (v.faltan < 0 && v.faltan >= -MARGEN) li.append(el("p", "Ya debería haber salido", "salido"));
   if (circula(v.frec, v.fecha) === null) li.append(el("p", `Comprobar días: ${v.frec}`, "parada"));
+  return li;
+}
+function deRuta(v, siguiente, conCuenta) {
+  const li = el("li", "", v.faltan < 0 ? "pasada" : "");
+  const sale = el("time", v.sale);
+  sale.dateTime = `${v.fecha}T${v.sale}`;
+  li.append(sale);
+  if (siguiente && conCuenta) li.append(el("span", cuenta(v.faltan).replace("Sale en", "en").replace("Sale ahora", "ahora")));
+  if (v.faltan < 0) li.append(el("span", "debería haber salido", "salido"));
   return li;
 }
 function pintar(anunciar) {
@@ -131,22 +146,28 @@ function pintar(anunciar) {
     b.tabIndex = activa ? 0 : -1;
   });
   $("panel").setAttribute("aria-labelledby", "tab-" + sentido);
-  if (enVivo) { const a = ahora(); $("fecha").value = a.fecha; $("hora").value = a.hora; }
-  $("volver").hidden = enVivo;
+  const a = ahora();
+  if (enVivo) { $("fecha").value = a.fecha; $("hora").value = a.hora; }
+  $("campo-hora").hidden = listaDia;
   if (!datos) return;
-  const fecha = $("fecha").value, hora = $("hora").value;
+  const fecha = $("fecha").value, hora = listaDia ? a.hora : $("hora").value;
   $("horarios").hidden = !fecha || !hora;
   if (!fecha || !hora) { $("dia").textContent = "Elige día y hora."; return; }
-  $("dia").textContent = `${bonita(fecha)} · ${tipoDia(fecha)}`;
+  $("dia").textContent = `${bonita(fecha)} (${tipoDia(fecha)})`;
+  $("seccion-ruta").hidden = listaDia;
+  $("t-directos").textContent = listaDia ? "Todos los directos del día" : "Directo";
+  const desde = listaDia && fecha !== a.fecha ? "00:00" : hora;
+  const conCuenta = enVivo || (listaDia && fecha === a.fecha);
 
-  const grupos = [["directos", false], ["ruta", true]].map(([id, esRuta]) => ({id, ...salidas(esRuta, fecha, hora)}));
+  const grupos = [["directos", false], ["ruta", true]].map(([id, esRuta]) => ({id, ...salidas(esRuta, fecha, desde)}));
   const resumen = grupos.map(g => `${g.id}: ${g.proximas[0] ? "próxima a las " + g.proximas[0].sale : "sin más salidas"}`).join(". ");
   if (anunciar) $("resumen").textContent = resumen;
-  const nueva = JSON.stringify([enVivo, grupos]);
+  const nueva = JSON.stringify([enVivo, listaDia, fecha, grupos]);
   if (nueva === firma) return;
   firma = nueva;
   for (const g of grupos) {
-    const items = [...g.pasadas.map(v => elemento(v, false)), ...g.proximas.map((v, i) => elemento(v, i === 0))];
+    const crear = g.id === "ruta" ? deRuta : elemento;
+    const items = [...g.pasadas.map(v => crear(v, false, conCuenta)), ...g.proximas.map((v, i) => crear(v, i === 0, conCuenta))];
     if (!g.proximas.length) {
       const dia = fecha === ahora().fecha ? "hoy" : "este día";
       items.push(el("li", `No habrá más salidas ${dia}. Puedes buscar otro día con los botones de fecha y hora.`, "vacio"));
@@ -184,8 +205,9 @@ pestanas.forEach((b, i) => {
   };
 });
 $("form").onsubmit = e => e.preventDefault();
-$("fecha").onchange = $("hora").onchange = () => { enVivo = false; pintar(true); };
-$("volver").onclick = () => { enVivo = true; pintar(true); $("fecha").focus(); };
+$("fecha").onclick = $("fecha").onchange = () => { enVivo = false; listaDia = true; pintar(true); };
+$("hora").onchange = () => { enVivo = false; pintar(true); };
+$("sincronizar").onclick = () => { enVivo = true; listaDia = false; pintar(true); cargar(); };
 $("reintentar").onclick = cargar;
 addEventListener("online", () => { estadoRed(); cargar(); });
 addEventListener("offline", estadoRed);
