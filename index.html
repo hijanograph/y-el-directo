@@ -29,8 +29,8 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <button type="button" id="tema" class="icono" aria-label="Cambiar tema" title="Cambiar tema">
 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
 </button>
-<button type="button" id="compartir" class="icono" aria-label="Compartir fecha y horarios en pantalla" title="Compartir fecha y horarios">
-<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 12v8h14v-8"/></svg>
+<button type="button" id="compartir" class="icono" aria-label="Copiar enlace a esta vista" title="Copiar enlace a esta vista">
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </button>
 </div>
 <h1>¿... y el directo?</h1>
@@ -94,7 +94,7 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <li><strong>Solo estación / Solo Muelle Heredia:</strong> saliendo de Torre del Mar, única parada del autobús en Málaga.</li>
 </ul>
 <h3>Quiero comprobar otras fechas</h3>
-<p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de ella. Para volver, pulsa el botón de la flecha circular. No se pueden consultar fechas pasadas. Con el botón de compartir, arriba, puedes enviar a otra persona la fecha, los horarios en pantalla y un enlace.</p>
+<p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de ella. Para volver, pulsa el botón de la flecha circular. No se pueden consultar fechas pasadas. Con el botón de la cadena, arriba, copias el enlace a lo que estás viendo para enviárselo a otra persona.</p>
 <h3>Ten en cuenta</h3>
 <p>No se muestra la posición real del autobús. Los festivos son los de Málaga capital. Las horas de llegada son aproximadas.</p>
 </details>
@@ -107,7 +107,7 @@ const MARGEN = 20;
 const MIN_ENTRE_CARGAS = 60e3;
 const LUGARES = {tdm: "Torre del Mar", puerto: "Málaga - Puerto", estacion: "Málaga - Estación"};
 let origen = "tdm";
-let datos, sentido = "a_malaga", enVivo = true, firma = "", listaDia = false, enPantalla = null;
+let datos, sentido = "a_malaga", enVivo = true, firma = "", listaDia = false;
 let cargando = null, ultimaCarga = 0, avisoTimer, contexto = "";
 
 const fmtAhora = new Intl.DateTimeFormat("en-CA", {timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
@@ -233,6 +233,7 @@ function pintar(anunciar) {
     if (enVivo) { $("fecha").value = a.fecha; $("hora").value = a.hora; }
   }
   $("campo-hora").hidden = listaDia;
+  actualizarEnlace();
   if (!datos) return;
   const fecha = $("fecha").value, hora = listaDia ? a.hora : $("hora").value;
   $("horarios").hidden = !fecha || !hora;
@@ -256,7 +257,6 @@ function pintar(anunciar) {
   const ctx = JSON.stringify([enVivo, listaDia, fecha, origen]);
   $("horarios").classList.toggle("anima", ctx !== contexto);
   contexto = ctx;
-  enPantalla = {fecha, grupos};
   const ruta = datos.viajes.find(v => v.linea === "M-260" && v.sentido === sentido);
   $("nombre-ruta").textContent = ruta ? `M-260 · ${nombreLinea(ruta)}` : "";
   for (const g of grupos) {
@@ -327,10 +327,18 @@ function mostrar(app) {
 }
 function cambiar(o) {
   elegir(o);
-  const url = new URL(location.href);
-  ["origen", "sentido"].forEach(k => url.searchParams.delete(k));
-  history.replaceState(null, "", url);
   pintar(true);
+}
+
+  function actualizarEnlace() {
+  if ($("app").hidden) return;
+  const q = new URLSearchParams({origen});
+  if (!enVivo && $("fecha").value) {
+    q.set("fecha", $("fecha").value);
+    if (!listaDia && $("hora").value) q.set("hora", $("hora").value);
+  }
+  const nueva = `${location.pathname}?${q.toString().replace("%3A", ":")}`;
+  if (nueva !== location.pathname + location.search) history.replaceState(null, "", nueva);
 }
 $("origen").addEventListener("change", () => cambiar($("origen").value));
 document.querySelectorAll("[data-origen]").forEach(b => b.addEventListener("click", () => {
@@ -353,17 +361,6 @@ $("fecha").addEventListener("click", modoDia);
 $("fecha").addEventListener("change", modoDia);
 $("hora").addEventListener("change", () => { enVivo = false; pintar(true); });
 
-function textoCompartir() {
-  const trayecto = `${LUGARES[origen]} → ${origen === "tdm" ? "Málaga" : LUGARES.tdm}`;
-  const lineas = [`Bus ${trayecto}`, $("dia").textContent];
-  for (const g of enPantalla.grupos) {
-    if (g.id === "ruta" && listaDia) continue;
-    const horas = g.proximas.map(v => g.id === "ruta" ? v.sale : `${v.sale} (${v.linea})`);
-    lineas.push(`${g.id === "ruta" ? "De ruta (M-260)" : "Directos"}: ${horas.join(", ") || "sin más salidas"}`);
-  }
-  return lineas.join("\n");
-}
-
 function avisar(texto, ms = 5000) {
   $("enlace").textContent = texto;
   clearTimeout(avisoTimer);
@@ -371,15 +368,12 @@ function avisar(texto, ms = 5000) {
 }
 
 $("compartir").addEventListener("click", async () => {
-  if (!enPantalla || $("horarios").hidden) return;
-  const url = new URL(location.pathname, location.origin);
-  url.search = new URLSearchParams({fecha: enPantalla.fecha, origen}).toString();
-  const texto = textoCompartir();
+  actualizarEnlace();
   try {
-    if (navigator.share) await navigator.share({title: "¿Y el directo?", text: texto, url: url.href});
-    else { await navigator.clipboard.writeText(`${texto}\n${url.href}`); avisar("Horarios y enlace copiados."); }
-  } catch (e) {
-    if (e.name !== "AbortError") avisar(`Copia este enlace: ${url.href}`, 0);
+    await navigator.clipboard.writeText(location.href);
+    avisar("Enlace copiado.");
+  } catch {
+    avisar(`Copia este enlace: ${location.href}`, 0);
   }
 });
 
@@ -408,15 +402,17 @@ ancho.addEventListener("change", plegar);
 plegar();
 
 function leerEnlace() {
-  const q = new URLSearchParams(location.search), f = q.get("fecha");
-  if (!f) return;
+  const q = new URLSearchParams(location.search), f = q.get("fecha"), h = q.get("hora");
+  if (!f || performance.getEntriesByType("navigation")[0]?.type === "reload") return;
   $("fecha").value = f;
-  if ($("fecha").value && f >= ahora().fecha) { enVivo = false; listaDia = true; }
-  else { $("fecha").value = ""; avisar("La fecha del enlace ya ha pasado o no es válida. Se muestra el horario actual.", 0); }
+  if ($("fecha").value && f >= ahora().fecha) {
+    enVivo = false;
+    $("hora").value = h ?? "";
+    listaDia = !$("hora").value;
+  } else { $("fecha").value = ""; avisar("La fecha del enlace ya ha pasado o no es válida. Se muestra el horario actual.", 0); }
 }
 
 $("sincronizar").addEventListener("click", () => {
-  history.replaceState(null, "", location.pathname);
   $("enlace").textContent = "";
   enVivo = true; listaDia = false;
   pintar(true); cargar(true, true);
