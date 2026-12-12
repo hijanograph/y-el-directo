@@ -12,7 +12,6 @@ FESTIVOS = {date.fromisoformat(d) for d in """2026-12-08 2026-12-25 2027-01-01 2
 2027-03-01 2027-03-25 2027-03-26 2027-05-01 2027-08-16 2027-08-19 2027-09-08 2027-10-12 2027-11-01
 2027-12-06 2027-12-08 2027-12-25""".split()}
 
-# Líneas sin las que la web no tiene sentido: si faltan, no se publica
 REQUERIDAS = {"M-260", "M-380"}
 
 NOMBRES = {
@@ -75,8 +74,9 @@ def viajes(pagina):
         paradas = {"heredia" if "heredia" in cab[i] else "estacion" for i in mal if hora(i)}
         paradas = "ambas" if len(paradas) == 2 else paradas.pop()
         ida = m < tdm
+        puerto = next((hora(i).zfill(5) for i in mal if "heredia" in cab[i] and hora(i)), "")
         sale, llega = (hora(m), hora(tdm)) if ida else (hora(tdm), hora(m))
-        res.append(("a_tdm" if ida else "a_malaga", sale.zfill(5), llega.zfill(5), frec, p.titulo, paradas))
+        res.append(("a_tdm" if ida else "a_malaga", sale.zfill(5), llega.zfill(5), frec, p.titulo, paradas, puerto))
     return res
 
 def bajar(linea):
@@ -137,13 +137,12 @@ def main():
     if fallos or faltan or {v[0] for v in todos} != {"a_malaga", "a_tdm"}:
         sys.exit(f"Datos incompletos (fallos: {fallos}, faltan: {sorted(faltan)}): no se publica.")
     if max(FESTIVOS) < date.today() + timedelta(days=60):
-        # Aviso visible en el resumen de la ejecución de GitHub Actions
         print(f"::warning::FESTIVOS caduca pronto (último: {max(FESTIVOS)}). Añade los del año siguiente.")
     datos = {
         "nombres": {v[4]: NOMBRES[v[4]] for v in todos if v[4] in NOMBRES},
         "actualizado": datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"),
         "festivos": sorted(d.isoformat() for d in FESTIVOS),
-        "viajes": [dict(zip(("sentido", "sale", "llega", "frec", "linea", "paradas"), v)) for v in todos],
+        "viajes": [dict(zip(("sentido", "sale", "llega", "frec", "linea", "paradas", "puerto"), v)) for v in todos],
     }
     with open("horarios.json", "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False, separators=(",", ":"))
