@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Descarga los horarios del Consorcio y genera horarios.json."""
 import json, re, sys, unicodedata, urllib.request
 from datetime import date, datetime
@@ -6,7 +5,6 @@ from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 
 URL = "https://siu.ctmam.ctan.es/es/movil/horarios_lineas_tabla.php?from=1&linea={}"
-# Identificadores a revisar; solo cuentan las tablas que unen Málaga y Torre del Mar
 LINEAS = [281, *range(318, 336)]
 FESTIVOS = {date.fromisoformat(d) for d in """2026-12-08 2026-12-25 2027-01-01 2027-01-06
 2027-03-01 2027-03-25 2027-03-26 2027-05-01 2027-08-16 2027-08-19 2027-09-08 2027-10-12 2027-11-01
@@ -46,14 +44,16 @@ def viajes(pagina):
         if not cab or len(f) != len(cab): continue
         tdm = next((i for i, c in enumerate(cab) if "torre del mar" in c), None)
         mal = [i for i, c in enumerate(cab) if "bus malaga" in c or "heredia" in c]
-        mal.sort(key=lambda i: "heredia" in cab[i])  # primero la estación de autobuses
+        mal.sort(key=lambda i: "heredia" in cab[i])
         hora = lambda i: f[i] if re.fullmatch(r"\d{1,2}:\d{2}", f[i]) else None
         m = next((i for i in mal if hora(i)), None)
         if tdm is None or m is None or not hora(tdm): continue
         frec = n[next(i for i, c in enumerate(cab) if c.startswith("frecuencia"))]
+        paradas = {"heredia" if "heredia" in cab[i] else "estacion" for i in mal if hora(i)}
+        paradas = "ambas" if len(paradas) == 2 else paradas.pop()
         ida = m < tdm
         sale, llega = (hora(m), hora(tdm)) if ida else (hora(tdm), hora(m))
-        res.append(("a_tdm" if ida else "a_malaga", sale.zfill(5), llega.zfill(5), frec, p.titulo))
+        res.append(("a_tdm" if ida else "a_malaga", sale.zfill(5), llega.zfill(5), frec, p.titulo, paradas))
     return res
 
 def bajar(linea):
@@ -72,13 +72,12 @@ def main():
     fallos = sum(r is None for r in res)
     directos = {v[4] for v in todos}
     print(len(todos), "viajes; líneas:", sorted(directos), "; fallos:", fallos)
-    # Si algo va mal, fallar para conservar la web publicada anteriormente
     if fallos or "M-260" not in directos or {v[0] for v in todos} != {"a_malaga", "a_tdm"}:
         sys.exit("Datos incompletos: no se publica.")
     datos = {
         "actualizado": datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"),
         "festivos": sorted(d.isoformat() for d in FESTIVOS),
-        "viajes": [dict(zip(("sentido", "sale", "llega", "frec", "linea"), v)) for v in todos],
+        "viajes": [dict(zip(("sentido", "sale", "llega", "frec", "linea", "paradas"), v)) for v in todos],
     }
     with open("horarios.json", "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False)
