@@ -3,100 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>¿Y el directo?</title>
-<meta name="description" content="Próximos autobuses entre Torre del Mar y Málaga.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfaf5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1c1e" media="(prefers-color-scheme: dark)">
+<title>¿Y el directo? Horarios de autobús Torre del Mar - Málaga</title>
+<meta name="description" content="Próximos autobuses entre Torre del Mar y Málaga: directos y línea M-260, con minutos que faltan para la salida.">
+<link rel="canonical" href="https://hijanograph.github.io/y-el-directo/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="¿Y el directo?">
+<meta property="og:description" content="Próximos autobuses entre Torre del Mar y Málaga.">
+<meta property="og:url" content="https://hijanograph.github.io/y-el-directo/">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
 <script>
-try { const t = localStorage.getItem("tema"); if (t) document.documentElement.dataset.theme = t; } catch {}
+/* Aplica el tema guardado antes de pintar para evitar el parpadeo */
+try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch {}
 </script>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cstyle%3E.f%7Bfill%3A%232f5d73%7D.b%7Bfill%3A%23fcfaf5%7D%40media%20%28prefers-color-scheme%3Adark%29%7B.f%7Bfill%3A%2396bdd0%7D.b%7Bfill%3A%231b1c1e%7D%7D%3C/style%3E%3Crect%20class%3D%27f%27%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27/%3E%3Crect%20class%3D%27b%27%20x%3D%276%27%20y%3D%275%27%20width%3D%2720%27%20height%3D%2720%27%20rx%3D%274%27/%3E%3Crect%20class%3D%27f%27%20x%3D%279%27%20y%3D%279%27%20width%3D%2714%27%20height%3D%278%27%20rx%3D%271.5%27/%3E%3Ccircle%20class%3D%27f%27%20cx%3D%2711%27%20cy%3D%2721%27%20r%3D%271.8%27/%3E%3Ccircle%20class%3D%27f%27%20cx%3D%2721%27%20cy%3D%2721%27%20r%3D%271.8%27/%3E%3Crect%20class%3D%27b%27%20x%3D%278%27%20y%3D%2724%27%20width%3D%274%27%20height%3D%274%27%20rx%3D%271%27/%3E%3Crect%20class%3D%27b%27%20x%3D%2720%27%20y%3D%2724%27%20width%3D%274%27%20height%3D%274%27%20rx%3D%271%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
 <header>
-  <div class="barra">
-    <button type="button" id="tema" class="icono">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
-    </button>
-    <button type="button" id="compartir" class="icono" aria-label="Compartir fecha y horarios en pantalla" title="Compartir fecha y horarios">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 12v8h14v-8"/></svg>
-    </button>
-  </div>
-  <h1>¿... y el directo?</h1>
-  <div class="tabs" role="tablist" aria-label="Sentido del viaje">
-    <button type="button" role="tab" id="tab-a_malaga" data-sentido="a_malaga" aria-controls="panel">Hacia Málaga</button>
-    <button type="button" role="tab" id="tab-a_tdm" data-sentido="a_tdm" aria-controls="panel">Hacia Torre del Mar</button>
-  </div>
+<div class="barra">
+<button type="button" id="tema" class="icono" aria-label="Cambiar tema" title="Cambiar tema">
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+</button>
+<button type="button" id="compartir" class="icono" aria-label="Compartir fecha y horarios en pantalla" title="Compartir fecha y horarios">
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 12v8h14v-8"/></svg>
+</button>
+</div>
+<h1>¿... y el directo?</h1>
+<div class="tabs" role="tablist" aria-label="Sentido del viaje">
+<button type="button" role="tab" id="tab-a_malaga" data-sentido="a_malaga" aria-controls="panel" aria-selected="true" tabindex="0">Hacia Málaga</button>
+<button type="button" role="tab" id="tab-a_tdm" data-sentido="a_tdm" aria-controls="panel" aria-selected="false" tabindex="-1">Hacia Torre del Mar</button>
+</div>
 </header>
-
 <div class="pagina">
-<main id="panel" role="tabpanel" tabindex="0">
-  <form id="form" aria-label="Fecha y hora de salida">
-    <label>Día <input type="date" id="fecha"></label>
-    <label id="campo-hora">Salida <input type="time" id="hora"></label>
-    <button type="button" id="sincronizar" aria-label="Sincronizar con la fecha actual" title="Sincronizar con la fecha actual">
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
-    </button>
-  </form>
-  <div class="cabecera-dia">
-    <p id="dia" class="dia"></p>
-  </div>
-  <p id="enlace" class="enlace" role="status"></p>
-  <p id="red" class="aviso" role="status" hidden></p>
-  <p id="resumen" class="oculto" aria-live="polite"></p>
-
-  <div id="cargando" class="cargando" role="status">
-    <span class="oculto">Cargando horarios…</span><i></i><i></i><i></i>
-  </div>
-  <div id="error" class="error" role="alert" hidden>
-    <p>No se han podido cargar los horarios. Comprueba la conexión.</p>
-    <button type="button" id="reintentar">Reintentar</button>
-  </div>
-  <div id="horarios" hidden>
-    <section aria-labelledby="t-directos">
-      <h2 id="t-directos">Directo</h2>
-      <ol id="directos"></ol>
-    </section>
-    <section id="seccion-ruta" class="ruta" aria-labelledby="t-ruta">
-      <h2 id="t-ruta">De ruta<small>con varias paradas</small></h2>
-      <p id="nombre-ruta" class="nombre"></p>
-      <ol id="ruta"></ol>
-    </section>
-  </div>
-  <noscript><p>Esta página necesita JavaScript para mostrar los horarios.</p></noscript>
+<!-- <main> conserva su rol de landmark; el tabpanel va dentro -->
+<main id="contenido">
+<div id="panel" role="tabpanel" aria-labelledby="tab-a_malaga">
+<form id="form" aria-label="Fecha y hora de salida" autocomplete="off">
+<label>Día <input type="date" id="fecha"></label>
+<label id="campo-hora">Salida <input type="time" id="hora"></label>
+<button type="button" id="sincronizar" aria-label="Sincronizar con la fecha actual" title="Sincronizar con la fecha actual">
+<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+</button>
+</form>
+<div class="cabecera-dia">
+<p id="dia" class="dia"></p>
+</div>
+<p id="enlace" class="enlace" role="status"></p>
+<p id="red" class="aviso" role="status" hidden></p>
+<p id="resumen" class="oculto" aria-live="polite"></p>
+<div id="cargando" class="cargando" role="status">
+<span class="oculto">Cargando horarios…</span><i></i><i></i><i></i>
+</div>
+<div id="error" class="error" role="alert" hidden>
+<p>No se han podido cargar los horarios. Comprueba la conexión.</p>
+<button type="button" id="reintentar">Reintentar</button>
+</div>
+<div id="horarios" hidden>
+<section aria-labelledby="t-directos">
+<h2 id="t-directos">Directo</h2>
+<ol id="directos"></ol>
+</section>
+<section id="seccion-ruta" class="ruta" aria-labelledby="t-ruta">
+<h2 id="t-ruta">De ruta<small>con varias paradas</small></h2>
+<p id="nombre-ruta" class="nombre"></p>
+<ol id="ruta" tabindex="0" aria-labelledby="t-ruta"></ol>
+</section>
+</div>
+<noscript><p>Esta página necesita JavaScript para mostrar los horarios.</p></noscript>
+</div>
 </main>
-
 <details class="info" id="info">
-  <summary><h2>Sobre esta página</h2></summary>
-  <p>Desde la entrada a la red del Consorcio Metropolitano de Transportes del Area de Málaga en mayo de 2026, disfrutamos de una tarifa reducida a cambio de la reducción de algunos servicios, como la información clara y accesible sobre horarios de salida y llegada. Esta web sin ánimo de lucro nace para acabar con dicho problema.</p>
-  <h3>Cómo se lee</h3>
-  <ul>
-    <li><strong>Próxima salida:</strong> aparece destacada, con los minutos que faltan.</li>
-    <li><strong>Ya debería haber salido:</strong> se mantiene atenuada 20 minutos, por si llega con retraso.</li>
-    <li><strong>Solo Estación:</strong> única parada disponible en Málaga.</li>
-  </ul>
-  <h3>Quiero comprobar otras fechas</h3>
-  <p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de ella. Para volver, pulsa el botón de la flecha circular. No se pueden consultar fechas pasadas. Con el botón de compartir, arriba, puedes enviar a otra persona la fecha, los horarios en pantalla y un enlace.</p>
-  <h3>Ten en cuenta</h3>
-  <p>No se muestra la posición real del autobús. Los festivos son los de Málaga capital.</p>
+<summary><h2>Sobre esta página</h2></summary>
+<p>Desde la entrada a la red del Consorcio de Transporte Metropolitano del Área de Málaga en mayo de 2026, disfrutamos de una tarifa reducida a cambio de la reducción de algunos servicios, como la información clara y accesible sobre horarios de salida y llegada. Esta web sin ánimo de lucro nace para acabar con dicho problema.</p>
+<h3>Cómo se lee</h3>
+<ul>
+<li><strong>Próxima salida:</strong> aparece destacada, con los minutos que faltan.</li>
+<li><strong>Ya debería haber salido:</strong> se mantiene atenuada 20 minutos, por si llega con retraso.</li>
+<li><strong>Solo estación / Solo Muelle Heredia:</strong> el autobús no para en la otra parada de Málaga.</li>
+</ul>
+<h3>Quiero comprobar otras fechas</h3>
+<p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de ella. Para volver, pulsa el botón de la flecha circular. No se pueden consultar fechas pasadas. Con el botón de compartir, arriba, puedes enviar a otra persona la fecha, los horarios en pantalla y un enlace.</p>
+<h3>Ten en cuenta</h3>
+<p>No se muestra la posición real del autobús. Los festivos son los de Málaga capital. Las horas de llegada son aproximadas.</p>
 </details>
 </div>
-
 <footer id="pie"></footer>
-
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const MARGEN = 20;
+const MARGEN = 20;          // minutos que se mantiene atenuada una salida ya pasada
+const MIN_ENTRE_CARGAS = 60e3;
 const pestanas = [...document.querySelectorAll("[role=tab]")];
 let datos, sentido = "a_malaga", enVivo = true, firma = "", listaDia = false, enPantalla = null;
+let cargando = null, ultimaCarga = 0, avisoTimer, contexto = "";
+
+/* Los formateadores son caros de crear: se crean una sola vez */
+const fmtAhora = new Intl.DateTimeFormat("en-CA", {timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
+const fmtBonita = new Intl.DateTimeFormat("es-ES", {weekday: "long", day: "numeric", month: "long", timeZone: "UTC"});
 
 function ahora() {
-  const p = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Madrid", dateStyle: "short", timeStyle: "short"}).format(new Date());
-  return {fecha: p.slice(0, 10), hora: p.slice(11, 16)};
+  const p = Object.fromEntries(fmtAhora.formatToParts(new Date()).map(x => [x.type, x.value]));
+  return {fecha: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}`};
 }
 const aFecha = f => new Date(f + "T12:00:00Z");
 function sumar(f, n) { const d = aFecha(f); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
-const bonita = f => aFecha(f).toLocaleDateString("es-ES", {weekday: "long", day: "numeric", month: "long", timeZone: "UTC"});
+const bonita = f => fmtBonita.format(aFecha(f));
 const corta = iso => iso.slice(0, 10).split("-").reverse().join("/");
 const minutos = (fecha, hora, f, h) => (Date.parse(`${f}T${h}:00Z`) - Date.parse(`${fecha}T${hora}:00Z`)) / 60000;
 
@@ -105,17 +122,23 @@ function tipoDia(f) {
   if (s === 0 || datos.festivos.includes(f)) return "Festivo";
   return s === 6 ? "Sábado" : "Laborable";
 }
+
+const REGLAS = {
+  "diari": () => true, "diario": () => true,
+  "l-v": t => t === "Laborable", "lslab": t => t !== "Festivo", "slab": t => t === "Sábado",
+  "df": t => t === "Festivo", "sdf": t => t !== "Laborable", "l-v,d": t => t !== "Sábado"
+};
 function circula(frec, f) {
-  const t = tipoDia(f), lab = t === "Laborable", sab = t === "Sábado", fest = t === "Festivo";
-  const reglas = {"diari": true, "diario": true, "l-v": lab, "lslab": lab || sab, "slab": sab,
-                  "df": fest, "sdf": sab || fest, "l-v,d": lab || fest};
-  return reglas[frec.replace(/ /g, "")] ?? null;
+  const r = REGLAS[frec.replace(/ /g, "")];
+  return r ? r(tipoDia(f)) : null;
 }
+
 function redondear(h) {
   const [hh, mm] = h.split(":").map(Number);
   const t = (Math.floor((hh * 60 + mm) / 5) + 1) * 5 % 1440;
   return [Math.floor(t / 60), t % 60].map(n => String(n).padStart(2, "0")).join(":");
 }
+
 function salidas(esRuta, fecha, hora) {
   const margen = enVivo ? MARGEN : 0;
   const delDia = f => datos.viajes
@@ -127,35 +150,44 @@ function salidas(esRuta, fecha, hora) {
   const pasadas = [...delDia(sumar(fecha, -1)), ...hoy].filter(v => v.faltan < 0 && v.faltan >= -margen);
   return {pasadas, proximas: hoy.filter(v => v.faltan >= 0).slice(0, 3)};
 }
+
 function el(tag, texto = "", clase = "") {
   const e = document.createElement(tag);
   e.textContent = texto;
   if (clase) e.className = clase;
   return e;
 }
+
 function cuenta(m) {
   if (m === 0) return "Sale ahora";
   const h = Math.floor(m / 60), r = m % 60;
-  return "Sale en " + (h ? `${h} h ` : "") + (r ? `${r} min` : "");
+  return ("Sale en " + (h ? `${h} h ` : "") + (r ? `${r} min` : "")).trim();
 }
+
+function horaEl(v) {
+  const t = el("time", v.sale);
+  t.dateTime = `${v.fecha}T${v.sale}`;
+  return t;
+}
+
 function elemento(v, siguiente, conCuenta) {
   const li = el("li", "", v.faltan < 0 ? "viaje pasada" : siguiente ? "viaje siguiente" : "viaje");
+  if (siguiente) li.setAttribute("aria-current", "true");
   if (siguiente && conCuenta) li.append(el("p", cuenta(v.faltan), "cuenta"));
-  const sale = el("time", v.sale);
-  sale.dateTime = `${v.fecha}T${v.sale}`;
-  li.append(el("span", "Salida", "oculto"), sale, el("span", `llega ${redondear(v.llega)}`, "llegada"),
+  li.append(el("span", "Salida", "oculto"), horaEl(v), el("span", `llega ${redondear(v.llega)}`, "llegada"),
     el("span", `${duracion(v)} de viaje`, "duracion amplio"), el("span", v.linea, "codigo"));
   const nombre = nombreLinea(v);
   if (nombre) li.append(el("p", nombre, "nombre"));
-  if (v.paradas !== "ambas" && v.paradas) {
+  if (v.paradas && v.paradas !== "ambas") {
     const est = v.paradas === "estacion";
     li.append(el("p", est ? "Solo estación" : "Solo Muelle Heredia", "parada movil"),
       el("p", est ? "Solo estación de autobuses (no para en Muelle Heredia)" : "Solo Muelle Heredia (no para en la estación)", "parada amplio"));
   }
-  if (v.faltan < 0 && v.faltan >= -MARGEN) li.prepend(el("p", "Debería haber salido", "salido"));
+  if (v.faltan < 0) li.prepend(el("p", "Debería haber salido", "salido"));
   if (circula(v.frec, v.fecha) === null) li.append(el("p", `Comprobar días: ${v.frec}`, "parada"));
   return li;
 }
+
 function ordenarNombre(nombre, haciaMalaga) {
   const directo = / Directo$/i.test(nombre) ? " Directo" : "";
   const partes = nombre.slice(0, nombre.length - directo.length).split("-").map(p => p.trim());
@@ -165,49 +197,63 @@ function ordenarNombre(nombre, haciaMalaga) {
   return (malagaAlFinal === haciaMalaga ? partes : partes.reverse()).join("-") + directo;
 }
 const nombreLinea = v => ordenarNombre(datos.nombres?.[v.linea] ?? "", v.sentido === "a_malaga");
+
 function duracion(v) {
   const m = (minutos(v.fecha, v.sale, v.fecha, v.llega) + 1440) % 1440, h = Math.floor(m / 60);
   return (h ? `${h} h ` : "") + `${m % 60} min`;
 }
+
 function deRuta(v, siguiente, conCuenta) {
   const li = el("li", "", v.faltan < 0 ? "pasada" : "");
-  const sale = el("time", v.sale);
-  sale.dateTime = `${v.fecha}T${v.sale}`;
-  li.append(sale, el("span", `llega ${redondear(v.llega)}`, "amplio"));
+  if (siguiente) li.setAttribute("aria-current", "true");
+  li.append(horaEl(v), el("span", `llega ${redondear(v.llega)}`, "amplio"));
   if (siguiente && conCuenta) li.append(el("span", cuenta(v.faltan).replace("Sale en", "en").replace("Sale ahora", "ahora")));
   if (v.faltan < 0) li.append(el("span", "debería haber salido", "salido"));
   return li;
 }
+
+/* No pisar el valor mientras la persona está escribiendo en el campo */
+const editando = () => document.activeElement === $("fecha") || document.activeElement === $("hora");
+
 function pintar(anunciar) {
   pestanas.forEach(b => {
     const activa = b.dataset.sentido === sentido;
-    b.setAttribute("aria-selected", activa);
+    b.setAttribute("aria-selected", String(activa));
     b.tabIndex = activa ? 0 : -1;
   });
   $("panel").setAttribute("aria-labelledby", "tab-" + sentido);
   const a = ahora();
   $("fecha").min = a.fecha;
-  if ($("fecha").value && $("fecha").value < a.fecha) $("fecha").value = a.fecha;
-  if (!enVivo && !listaDia && $("fecha").value === a.fecha && $("hora").value < a.hora) $("hora").value = a.hora;
-  if (enVivo) { $("fecha").value = a.fecha; $("hora").value = a.hora; }
+  if (!editando()) {
+    if ($("fecha").value && $("fecha").value < a.fecha) $("fecha").value = a.fecha;
+    if (!enVivo && !listaDia && $("fecha").value === a.fecha && $("hora").value < a.hora) $("hora").value = a.hora;
+    if (enVivo) { $("fecha").value = a.fecha; $("hora").value = a.hora; }
+  }
   $("campo-hora").hidden = listaDia;
   if (!datos) return;
   const fecha = $("fecha").value, hora = listaDia ? a.hora : $("hora").value;
   $("horarios").hidden = !fecha || !hora;
   if (!fecha || !hora) { $("dia").textContent = "Elige día y hora."; return; }
   const tipo = tipoDia(fecha);
-  $("dia").textContent = `${bonita(fecha)} (${tipo === "Festivo" ? "festivo" : "laborable"})`;
+  $("dia").textContent = bonita(fecha) + (tipo === "Sábado" ? "" : ` (${tipo.toLowerCase()})`);
   $("seccion-ruta").hidden = listaDia;
   $("t-directos").textContent = listaDia ? "Todos los directos del día" : "Directo";
   const desde = listaDia && fecha !== a.fecha ? "00:00" : hora;
   const conCuenta = enVivo;
-
   const grupos = [["directos", false], ["ruta", true]].map(([id, esRuta]) => ({id, ...salidas(esRuta, fecha, desde)}));
-  const resumen = grupos.map(g => `${g.id}: ${g.proximas[0] ? "próxima a las " + g.proximas[0].sale : "sin más salidas"}`).join(". ");
-  if (anunciar) $("resumen").textContent = resumen;
-  const nueva = JSON.stringify([enVivo, listaDia, fecha, grupos]);
+  if (anunciar) {
+    const nombres = {directos: "Directo", ruta: "De ruta"};
+    $("resumen").textContent = grupos
+      .filter(g => !(g.id === "ruta" && listaDia))
+      .map(g => `${nombres[g.id]}: ${g.proximas[0] ? "próxima a las " + g.proximas[0].sale : "sin más salidas"}`).join(". ");
+  }
+  const nueva = JSON.stringify([enVivo, listaDia, fecha, sentido, grupos]);
   if (nueva === firma) return;
   firma = nueva;
+  /* La animación de entrada solo al cambiar de pestaña/fecha, no en cada cambio de minuto */
+  const ctx = JSON.stringify([enVivo, listaDia, fecha, sentido]);
+  $("horarios").classList.toggle("anima", ctx !== contexto);
+  contexto = ctx;
   enPantalla = {fecha, grupos};
   const ruta = datos.viajes.find(v => v.linea === "M-260" && v.sentido === sentido);
   $("nombre-ruta").textContent = ruta ? `M-260 · ${nombreLinea(ruta)}` : "";
@@ -215,44 +261,75 @@ function pintar(anunciar) {
     const crear = g.id === "ruta" ? deRuta : elemento;
     const items = [...g.pasadas.map(v => crear(v, false, conCuenta)), ...g.proximas.map((v, i) => crear(v, enVivo && i === 0, conCuenta))];
     if (!g.proximas.length) {
-      const dia = fecha === ahora().fecha ? "hoy" : "este día";
-      items.push(el("li", `No habrá más salidas ${dia}. Puedes buscar otro día con los botones de fecha y hora.`, "vacio"));
+      items.push(el("li", `No habrá más salidas ${fecha === a.fecha ? "hoy" : "este día"}. Puedes buscar otro día con los botones de fecha y hora.`, "vacio"));
     }
     $(g.id).replaceChildren(...items);
   }
 }
+
 function estadoRed() {
   $("red").hidden = navigator.onLine;
   if (!navigator.onLine) $("red").textContent = "Sin conexión: se usan los horarios guardados.";
 }
-async function cargar() {
+
+function validar(d) {
+  if (!d || !Array.isArray(d.viajes) || !Array.isArray(d.festivos) || typeof d.actualizado !== "string") throw new Error("formato");
+  return d;
+}
+
+function pintarPie() {
+  const vieja = (Date.now() - Date.parse(datos.actualizado)) / 86400000 > 7;
+  const enlace = el("a", "ctmam.es");
+  enlace.href = "https://www.ctmam.es/";
+  enlace.rel = "noopener";
+  const p = document.createElement("p");
+  p.append("Fuente: Consorcio de Transporte Metropolitano del Área de Málaga (", enlace,
+    `). Lista actualizada el ${corta(datos.actualizado)} a las ${datos.actualizado.slice(11, 16)} (hora peninsular).` +
+    (vieja ? " Tienen más de una semana: conviene comprobarlos en la web oficial." : ""));
+  $("pie").replaceChildren(p);
+}
+
+/* force = true ignora el límite de frecuencia (botones de reintento y sincronizar) */
+function cargar(force = false, anunciar = false) {
+  if (cargando) return cargando;
+  if (!force && datos && Date.now() - ultimaCarga < MIN_ENTRE_CARGAS) return Promise.resolve();
   if (!datos) { $("cargando").hidden = false; $("error").hidden = true; }
-  try {
-    const r = await fetch("horarios.json", {cache: "no-cache"});
-    if (!r.ok) throw new Error(r.status);
-    datos = await r.json();
-    const vieja = (Date.now() - Date.parse(datos.actualizado)) / 86400000 > 7;
-    $("pie").textContent = `Fuente: Consorcio de Transporte Metropolitano del Área de Málaga (ctmam.es). Lista actualizada el ${corta(datos.actualizado)} a las ${datos.actualizado.slice(11, 16)} (hora peninsular).` +
-      (vieja ? " Tienen más de una semana: conviene comprobarlos en la web oficial." : "");
-    $("cargando").hidden = true; $("error").hidden = true; $("horarios").hidden = false;
-    pintar(true);
-  } catch {
-    if (!datos) { $("cargando").hidden = true; $("error").hidden = false; }
-  }
+  cargando = (async () => {
+    try {
+      const r = await fetch("horarios.json", {cache: "no-cache"});
+      if (!r.ok) throw new Error(r.status);
+      datos = validar(await r.json());
+      ultimaCarga = Date.now();
+      pintarPie();
+      $("error").hidden = true; $("horarios").hidden = false;
+      pintar(anunciar);
+    } catch {
+      if (!datos) $("error").hidden = false;
+    } finally {
+      $("cargando").hidden = true;
+      cargando = null;
+    }
+  })();
+  return cargando;
 }
 
 pestanas.forEach((b, i) => {
-  b.onclick = () => { sentido = b.dataset.sentido; pintar(true); };
-  b.onkeydown = e => {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  b.addEventListener("click", () => { sentido = b.dataset.sentido; pintar(true); });
+  b.addEventListener("keydown", e => {
+    const n = pestanas.length;
+    const j = {ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1}[e.key];
+    if (j === undefined) return;
     e.preventDefault();
-    const j = e.key === "Home" ? 0 : e.key === "End" ? pestanas.length - 1 : (i + 1) % pestanas.length;
     pestanas[j].focus(); pestanas[j].click();
-  };
+  });
 });
-$("form").onsubmit = e => e.preventDefault();
-$("fecha").onclick = $("fecha").onchange = () => { enVivo = false; listaDia = true; pintar(true); };
-$("hora").onchange = () => { enVivo = false; pintar(true); };
+
+$("form").addEventListener("submit", e => e.preventDefault());
+const modoDia = () => { enVivo = false; listaDia = true; pintar(true); };
+$("fecha").addEventListener("click", modoDia);
+$("fecha").addEventListener("change", modoDia);
+$("hora").addEventListener("change", () => { enVivo = false; pintar(true); });
+
 function textoCompartir() {
   const trayecto = sentido === "a_malaga" ? "Torre del Mar → Málaga" : "Málaga → Torre del Mar";
   const lineas = [`Bus ${trayecto}`, $("dia").textContent];
@@ -263,18 +340,26 @@ function textoCompartir() {
   }
   return lineas.join("\n");
 }
-$("compartir").onclick = async () => {
+
+function avisar(texto, ms = 5000) {
+  $("enlace").textContent = texto;
+  clearTimeout(avisoTimer);
+  if (ms) avisoTimer = setTimeout(() => { $("enlace").textContent = ""; }, ms);
+}
+
+$("compartir").addEventListener("click", async () => {
   if (!enPantalla || $("horarios").hidden) return;
   const url = new URL(location.pathname, location.origin);
-  url.search = new URLSearchParams({fecha: enPantalla.fecha, sentido});
+  url.search = new URLSearchParams({fecha: enPantalla.fecha, sentido}).toString();
   const texto = textoCompartir();
   try {
     if (navigator.share) await navigator.share({title: "¿Y el directo?", text: texto, url: url.href});
-    else { await navigator.clipboard.writeText(`${texto}\n${url.href}`); $("enlace").textContent = "Horarios y enlace copiados."; }
+    else { await navigator.clipboard.writeText(`${texto}\n${url.href}`); avisar("Horarios y enlace copiados."); }
   } catch (e) {
-    if (e.name !== "AbortError") $("enlace").textContent = `Copia este enlace: ${url.href}`;
+    if (e.name !== "AbortError") avisar(`Copia este enlace: ${url.href}`, 0);
   }
-};
+});
+
 const oscuro = matchMedia("(prefers-color-scheme: dark)");
 const temaActual = () => document.documentElement.dataset.theme || (oscuro.matches ? "dark" : "light");
 function rotularTema() {
@@ -282,39 +367,62 @@ function rotularTema() {
   $("tema").setAttribute("aria-label", texto);
   $("tema").title = texto;
 }
-$("tema").onclick = () => {
+$("tema").addEventListener("click", () => {
   const t = temaActual() === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem("tema", t); } catch {}
   rotularTema();
-};
+});
 oscuro.addEventListener("change", rotularTema);
 rotularTema();
+
+/* Información: abierta en pantallas anchas, plegada en móvil; solo se fuerza al cambiar de tamaño */
 const ancho = matchMedia("(min-width: 48rem)");
-const plegar = () => $("info").open = ancho.matches;
+const plegar = () => {
+  $("info").open = ancho.matches;
+  /* En pantallas anchas el resumen no es interactivo (CSS): que tampoco reciba foco */
+  $("info").querySelector("summary").tabIndex = ancho.matches ? -1 : 0;
+};
 ancho.addEventListener("change", plegar);
 plegar();
+
 function leerEnlace() {
   const q = new URLSearchParams(location.search), f = q.get("fecha");
   if (q.get("sentido") === "a_tdm") sentido = "a_tdm";
   if (!f) return;
   $("fecha").value = f;
   if ($("fecha").value && f >= ahora().fecha) { enVivo = false; listaDia = true; }
-  else $("enlace").textContent = "La fecha del enlace ya ha pasado o no es válida. Se muestra el horario actual.";
+  else { $("fecha").value = ""; avisar("La fecha del enlace ya ha pasado o no es válida. Se muestra el horario actual.", 0); }
 }
-$("sincronizar").onclick = () => { history.replaceState(null, "", location.pathname); $("enlace").textContent = ""; enVivo = true; listaDia = false; pintar(true); cargar(); };
-$("reintentar").onclick = cargar;
-addEventListener("online", () => { estadoRed(); cargar(); });
-addEventListener("offline", estadoRed);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { pintar(); cargar(); } });
-setInterval(() => { if (enVivo) pintar(); }, 10000);
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-setInterval(cargar, 15 * 60 * 1000);
+$("sincronizar").addEventListener("click", () => {
+  history.replaceState(null, "", location.pathname);
+  $("enlace").textContent = "";
+  enVivo = true; listaDia = false;
+  pintar(true); cargar(true, true);
+});
+$("reintentar").addEventListener("click", () => cargar(true, true));
+addEventListener("online", () => { estadoRed(); cargar(true); });
+addEventListener("offline", estadoRed);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { pintar(); cargar(); programar(); } });
+
+/* Refresco alineado con el cambio de minuto y sin trabajar con la pestaña oculta */
+let reloj;
+function programar() {
+  clearTimeout(reloj);
+  if (document.hidden) return;
+  reloj = setTimeout(() => { if (enVivo) pintar(); programar(); }, 60e3 - (Date.now() % 60e3) + 200);
+}
+setInterval(() => { if (!document.hidden) cargar(); }, 15 * 60 * 1000);
+
+/* Registrar el service worker cuando la página ya ha cargado, para no competir con el primer pintado */
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
 estadoRed();
 leerEnlace();
 pintar();
-cargar();
+programar();
+cargar(true, true);
 </script>
 </body>
 </html>

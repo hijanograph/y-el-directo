@@ -1,11 +1,11 @@
 :root{color-scheme:light dark;
-  --fondo:#f4f1ea;--caja:#fcfaf5;--texto:#2b2a27;--suave:#5f5b53;--linea:#d8d2c5;--acento:#2f5d73;--aviso:#854a14;--aviso-fondo:#f4e8d3;
+  --fondo:light-dark(#f4f1ea,#1b1c1e);--caja:light-dark(#fcfaf5,#242628);--texto:light-dark(#2b2a27,#dedbd4);--suave:light-dark(#5f5b53,#a9a59d);--linea:light-dark(#d8d2c5,#3b3d40);--acento:light-dark(#2f5d73,#96bdd0);--aviso:light-dark(#854a14,#ddb074);--aviso-fondo:light-dark(#f4e8d3,#33291b);
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
   --t-xs:.8rem;--t-s:.875rem;--t-m:1rem;--t-l:1.25rem;--t-xl:1.625rem;--t-xxl:2.375rem;
   --borde:1px solid var(--linea)}
+/* El selector manual de tema solo fija color-scheme; light-dark() hace el resto */
 :root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark;--fondo:#1b1c1e;--caja:#242628;--texto:#dedbd4;--suave:#a9a59d;--linea:#3b3d40;--acento:#96bdd0;--aviso:#ddb074;--aviso-fondo:#33291b}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fondo:#1b1c1e;--caja:#242628;--texto:#dedbd4;--suave:#a9a59d;--linea:#3b3d40;--acento:#96bdd0;--aviso:#ddb074;--aviso-fondo:#33291b}}
+:root[data-theme=dark]{color-scheme:dark}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -29,12 +29,13 @@ button:hover,input:hover{border-color:var(--texto)}
 form{display:flex;align-items:flex-end;gap:8px;margin:20px 0 12px}
 label{flex:1 1 0;min-width:0;font-size:var(--t-xs);color:var(--suave)}
 label:first-child{flex-grow:1.1}
-label input{display:block;width:100%;min-width:0;margin-top:4px;padding:8px 4px;font-size:var(--t-s);letter-spacing:-.02em;color:var(--texto)}
+label input{display:block;width:100%;min-width:0;margin-top:4px;padding:8px 4px;font-size:1rem;letter-spacing:-.02em;color:var(--texto)}
 #sincronizar{flex:0 0 46px;display:grid;place-items:center;padding:0}
 .dia{font-family:var(--serif);font-style:italic;color:var(--suave)}
 
 ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.viaje,.vacio{background:var(--caja);border:var(--borde);border-radius:2px;padding:16px 20px;animation:entrar .25s ease-out}
+.viaje,.vacio{background:var(--caja);border:var(--borde);border-radius:2px;padding:16px 20px}
+.anima .viaje,.anima .vacio{animation:entrar .25s ease-out}
 .viaje{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 10px;font-variant-numeric:tabular-nums}
 .viaje time{font-family:var(--serif);font-size:var(--t-xl);font-weight:700;line-height:1.1}
 .llegada{color:var(--suave);font-size:var(--t-s)}
@@ -95,6 +96,7 @@ footer{margin-top:32px;padding-top:16px;border-top:var(--borde);font-size:var(--
   .amplio{display:block}
   .movil{display:none}
   .viaje .duracion{color:var(--suave);font-size:var(--t-s)}
+  label input{font-size:var(--t-s)}
   .info{margin-top:20px}
   .info summary{pointer-events:none}
   .info summary::after{display:none}
@@ -103,3 +105,9 @@ footer{margin-top:32px;padding-top:16px;border-top:var(--borde);font-size:var(--
 @keyframes entrar{from{opacity:0;transform:translateY(4px)}}
 @keyframes latido{to{opacity:.4}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media print{
+  .barra,form,.enlace,.info,.cargando,.error{display:none!important}
+  body{max-width:none;background:#fff;color:#000}
+  .viaje,.ruta{break-inside:avoid}
+}

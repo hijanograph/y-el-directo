@@ -1,7 +1,7 @@
 """Descarga los horarios del Consorcio y genera horarios.json."""
-import json, re, sys, unicodedata, urllib.request
+import json, re, sys, time, unicodedata, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 
@@ -11,6 +11,9 @@ LISTA = "https://siu.ctmam.ctan.es/es/movil/horarios_lineas.php"
 FESTIVOS = {date.fromisoformat(d) for d in """2026-12-08 2026-12-25 2027-01-01 2027-01-06
 2027-03-01 2027-03-25 2027-03-26 2027-05-01 2027-08-16 2027-08-19 2027-09-08 2027-10-12 2027-11-01
 2027-12-06 2027-12-08 2027-12-25""".split()}
+
+# Líneas sin las que la web no tiene sentido: si faltan, no se publica
+REQUERIDAS = {"M-260", "M-380"}
 
 NOMBRES = {
     "M-257": "Antequera-Málaga-Torre del Mar",
@@ -84,6 +87,7 @@ def bajar(linea):
                 return viajes(r.read().decode(r.headers.get_content_charset() or "utf-8", "replace"))
         except Exception as e:
             print(f"Línea {linea}, intento {intento + 1}: {e}")
+            time.sleep(2 ** intento)  # 1 s, 2 s, 4 s: no martillear al servidor
     return None
 
 class Lista(HTMLParser):
@@ -127,8 +131,14 @@ def main():
     fallos = sum(r is None for l, r in zip(lineas, res) if l in LINEAS)
     directos = {v[4] for v in todos}
     print(len(todos), "viajes; líneas:", sorted(directos), "; fallos:", fallos)
-    if fallos or "M-260" not in directos or {v[0] for v in todos} != {"a_malaga", "a_tdm"}:
-        sys.exit("Datos incompletos: no se publica.")
+    if any(not v[4] for v in todos):
+        sys.exit("Hay viajes sin código de línea (¿ha cambiado el HTML del Consorcio?): no se publica.")
+    faltan = REQUERIDAS - directos
+    if fallos or faltan or {v[0] for v in todos} != {"a_malaga", "a_tdm"}:
+        sys.exit(f"Datos incompletos (fallos: {fallos}, faltan: {sorted(faltan)}): no se publica.")
+    if max(FESTIVOS) < date.today() + timedelta(days=60):
+        # Aviso visible en el resumen de la ejecución de GitHub Actions
+        print(f"::warning::FESTIVOS caduca pronto (último: {max(FESTIVOS)}). Añade los del año siguiente.")
     datos = {
         "nombres": {v[4]: NOMBRES[v[4]] for v in todos if v[4] in NOMBRES},
         "actualizado": datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"),
@@ -136,7 +146,7 @@ def main():
         "viajes": [dict(zip(("sentido", "sale", "llega", "frec", "linea", "paradas"), v)) for v in todos],
     }
     with open("horarios.json", "w", encoding="utf-8") as f:
-        json.dump(datos, f, ensure_ascii=False)
+        json.dump(datos, f, ensure_ascii=False, separators=(",", ":"))
 
 if __name__ == "__main__":
     main()
