@@ -5,19 +5,38 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>¿Y el directo?</title>
 <style>
-:root{--fondo:#f4f6f8;--caja:#fff;--texto:#17212b;--suave:#5c6b7a;--acento:#0a6c74}
-@media(prefers-color-scheme:dark){:root{--fondo:#11171d;--caja:#1b242d;--texto:#e8eef3;--suave:#9aabbb;--acento:#4fc3cc}}
-body{margin:0 auto;max-width:32rem;padding:16px;font-family:system-ui,sans-serif;background:var(--fondo);color:var(--texto)}
-h1{font-size:1.3rem}h2{font-size:1rem;margin:20px 0 8px;color:var(--acento)}
-nav{display:flex;gap:4px}
-nav button{flex:1;padding:10px 4px}
-button,input,select{font:inherit;border:1px solid var(--suave);border-radius:8px;background:var(--caja);color:var(--texto);padding:8px}
-nav button[aria-selected=true]{background:var(--acento);color:var(--fondo);border-color:var(--acento)}
-.dia{background:var(--caja);border-left:4px solid var(--acento);padding:10px;border-radius:6px}
-.viaje{background:var(--caja);border-radius:8px;padding:10px;margin-bottom:6px}
-.viaje b{font-size:1.5rem}
-small,.nota{color:var(--suave)}
-label{display:block;margin:10px 0}
+:root{color-scheme:light dark;--fondo:#f7f7f8;--caja:#fff;--texto:#18181b;--suave:#62626b;--linea:#dedee3;--acento:#1f4e79;--sobre:#fff;--aviso:#8a4b00;--aviso-fondo:#fff4e0}
+@media(prefers-color-scheme:dark){:root{--fondo:#121214;--caja:#1b1b1f;--texto:#ececef;--suave:#a1a1aa;--linea:#32323a;--acento:#8ab8e6;--sobre:#121214;--aviso:#f0b35a;--aviso-fondo:#2e2414}}
+*{box-sizing:border-box}
+[hidden]{display:none}
+body{margin:0 auto;max-width:32rem;padding:24px 16px;font:16px/1.5 system-ui,sans-serif;background:var(--fondo);color:var(--texto)}
+h1{font-size:1.25rem;margin:0 0 16px}
+h2{font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);margin:24px 0 8px}
+button,input,select{font:inherit;border:1px solid var(--linea);border-radius:6px;background:var(--caja);color:var(--texto);padding:8px 10px}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+nav{display:flex;border-bottom:1px solid var(--linea)}
+nav button{flex:1;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--suave);padding:10px 4px;font-size:.875rem}
+nav button[aria-selected=true]{color:var(--texto);border-bottom-color:var(--acento);font-weight:600}
+.dia{margin:12px 0;font-size:.875rem;color:var(--suave)}
+.dia::first-letter{text-transform:uppercase}
+form{background:var(--caja);border:1px solid var(--linea);border-radius:8px;padding:12px}
+label{display:block;margin-bottom:10px;font-size:.875rem;color:var(--suave)}
+label select,label input{display:block;width:100%;margin-top:4px;color:var(--texto)}
+#guardar{width:100%;background:var(--acento);border-color:var(--acento);color:var(--sobre)}
+#guardados p{display:flex;gap:6px;margin:8px 0 0;font-size:.875rem}
+#guardados p button:first-child{flex:1;text-align:left}
+.viaje{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:var(--caja);border:1px solid var(--linea);border-bottom-width:0;padding:12px;font-variant-numeric:tabular-nums}
+h2+.viaje{border-radius:8px 8px 0 0}
+.viaje:last-child,.viaje:has(+h2){border-bottom-width:1px;border-radius:0 0 8px 8px}
+h2+.viaje:last-child,h2+.viaje:has(+h2){border-radius:8px}
+.viaje b{font-size:1.5rem;line-height:1.2}
+.viaje .codigo{margin-left:auto;font-size:.75rem;color:var(--suave);border:1px solid var(--linea);border-radius:4px;padding:0 6px}
+.viaje div{flex-basis:100%;font-size:.875rem}
+.viaje .salido{color:var(--aviso);background:var(--aviso-fondo);border-radius:4px;padding:2px 8px}
+.nota{color:var(--suave)}
+.info{margin-top:32px;border-top:1px solid var(--linea);font-size:.9375rem}
+footer{font-size:.8125rem;color:var(--suave)}
 </style>
 </head>
 <body>
@@ -36,7 +55,11 @@ label{display:block;margin:10px 0}
   <div id="guardados"></div>
 </form>
 <main id="lista">Buscando…</main>
-<p class="nota"><small id="pie"></small></p>
+<section class="info">
+  <h2>Sobre esta página</h2>
+  <p>Consulta las próximas salidas entre Torre del Mar y Málaga. Los directos se muestran separados de la ruta M-260, que hace paradas intermedias. Las horas son las programadas, no la posición real del autobús: cada salida sigue visible 20 minutos por si llega con retraso.</p>
+</section>
+<footer id="pie"></footer>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -65,13 +88,17 @@ function circula(frec, f) {
   const r = reglas[frec.replace(/ /g, "")];
   return r === undefined ? null : r;
 }
-function proximos(sentido, esRuta, fecha, hora) {
+const MARGEN = 20; // minutos que una salida sigue visible
+// Minutos desde (fecha, hora) hasta (f, h); negativo si ya ha pasado
+const minutos = (fecha, hora, f, h) => (Date.parse(`${f}T${h}:00Z`) - Date.parse(`${fecha}T${hora}:00Z`)) / 60000;
+function proximos(sentido, esRuta, fecha, hora, margen) {
   const res = [];
-  for (let k = 0; k < 8 && res.length < 3; k++) {
+  // k = -1 recoge las salidas de ayer poco antes de medianoche
+  for (let k = -1; k < 8 && res.length < 3; k++) {
     const f = sumar(fecha, k);
     datos.viajes
       .filter(v => v.sentido === sentido && (v.linea === "M-260") === esRuta &&
-                   circula(v.frec, f) !== false && (k > 0 || v.sale >= hora))
+                   circula(v.frec, f) !== false && minutos(fecha, hora, f, v.sale) >= -margen)
       .sort((a, b) => a.sale.localeCompare(b.sale))
       .forEach(v => res.push({...v, fecha: f}));
   }
@@ -95,11 +122,12 @@ function pintar() {
   $("dia").textContent = `${bonita(fecha)} · ${tipoDia(fecha)} · desde las ${hora}`;
   for (const [titulo, esRuta] of [["Directos", false], ["Ruta (M-260, con paradas)", true]]) {
     $("lista").append(el("h2", titulo));
-    const lista = proximos(sentido, esRuta, fecha, hora);
+    const lista = proximos(sentido, esRuta, fecha, hora, plan ? 0 : MARGEN);
     if (!lista.length) $("lista").append(el("p", "No hay salidas en los próximos días.", "nota"));
     for (const v of lista) {
       const caja = el("div", "", "viaje");
-      caja.append(el("b", v.sale), ` llega ${v.llega} · ${v.linea}`);
+      caja.append(el("b", v.sale), el("span", `llega ${v.llega}`, "nota"), el("span", v.linea, "codigo"));
+      if (!plan && minutos(fecha, hora, v.fecha, v.sale) < 0) caja.append(el("div", "Ya debería haber salido", "salido"));
       if (v.fecha !== fecha) caja.append(el("div", `${bonita(v.fecha)} · ${tipoDia(v.fecha)}`, "nota"));
       if (circula(v.frec, v.fecha) === null) caja.append(el("div", `Comprobar días: ${v.frec}`, "nota"));
       $("lista").append(caja);
