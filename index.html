@@ -19,7 +19,7 @@
 <main id="panel" role="tabpanel" tabindex="0">
   <form id="form" aria-label="Fecha y hora de salida">
     <label>Día <input type="date" id="fecha"></label>
-    <label>Desde las <input type="time" id="hora"></label>
+    <label>Salida <input type="time" id="hora"></label>
     <button type="button" id="volver" hidden>Volver a ahora</button>
   </form>
   <p id="dia" class="dia"></p>
@@ -35,11 +35,11 @@
   </div>
   <div id="horarios" hidden>
     <section aria-labelledby="t-directos">
-      <h2 id="t-directos">Directos</h2>
+      <h2 id="t-directos">Directo</h2>
       <ol id="directos"></ol>
     </section>
     <section aria-labelledby="t-ruta">
-      <h2 id="t-ruta">Ruta M-260 <small>con paradas</small></h2>
+      <h2 id="t-ruta">De ruta<small>con varias paradas</small></h2>
       <ol id="ruta"></ol>
     </section>
   </div>
@@ -48,17 +48,15 @@
 
 <section class="info" aria-labelledby="t-info">
   <h2 id="t-info">Sobre esta página</h2>
-  <p>Próximos autobuses entre Torre del Mar y Málaga, según los horarios programados.</p>
+  <p>Desde la entrada a la red del Consorcio Metropolitano de Transportes del Area de Málaga en mayo de 2026, disfrutamos de una tarifa reducida a cambio de la reducción de algunos servicios, como la información clara y accesible sobre horarios de salida y llegada. Esta web sin ánimo de lucro nace para acabar con dicho problema.</p>
   <h3>Cómo se lee</h3>
   <ul>
     <li><strong>Próxima salida:</strong> aparece destacada, con los minutos que faltan.</li>
     <li><strong>Ya debería haber salido:</strong> se mantiene atenuada 20 minutos, por si llega con retraso.</li>
-    <li><strong>Solo estación / solo Muelle Heredia:</strong> única parada de las dos en la que para en Málaga.</li>
+    <li><strong>Solo Estación/solo Muelle Heredia:</strong> única parada de las dos disponibles en Málaga.</li>
   </ul>
-  <h3>Otro día u otra hora</h3>
+  <h3>Quiero comprobar otras fechas</h3>
   <p>Cambia la fecha o la hora y la lista se actualiza al momento.</p>
-  <h3>Sin conexión</h3>
-  <p>Tras la primera visita, los horarios quedan guardados en tu dispositivo.</p>
   <h3>Ten en cuenta</h3>
   <p>No se muestra la posición real del autobús. Los festivos son los de Málaga capital.</p>
 </section>
@@ -84,7 +82,7 @@ const minutos = (fecha, hora, f, h) => (Date.parse(`${f}T${h}:00Z`) - Date.parse
 
 function tipoDia(f) {
   const s = aFecha(f).getUTCDay();
-  if (s === 0 || datos.festivos.includes(f)) return "Domingo o festivo";
+  if (s === 0 || datos.festivos.includes(f)) return "Domingo/festivo";
   return s === 6 ? "Sábado" : "Diario (laborable)";
 }
 function circula(frec, f) {
