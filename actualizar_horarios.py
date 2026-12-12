@@ -1,14 +1,34 @@
 """Descarga los horarios del Consorcio y genera horarios.json."""
 import json, re, sys, unicodedata, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 
 URL = "https://siu.ctmam.ctan.es/es/movil/horarios_lineas_tabla.php?from=1&linea={}"
-LINEAS = [281, *range(318, 336)]
+LINEAS = [281, *range(318, 336), 339, 340, 341]
+LISTA = "https://siu.ctmam.ctan.es/es/movil/horarios_lineas.php"
 FESTIVOS = {date.fromisoformat(d) for d in """2026-12-08 2026-12-25 2027-01-01 2027-01-06
 2027-03-01 2027-03-25 2027-03-26 2027-05-01 2027-08-16 2027-08-19 2027-09-08 2027-10-12 2027-11-01
 2027-12-06 2027-12-08 2027-12-25""".split()}
+
+NOMBRES = {
+    "M-257": "Antequera-Málaga-Torre del Mar",
+    "M-260": "Málaga-Torre Benagalbón-Torre del Mar-Vélez Málaga",
+    "M-362": "Málaga-Nerja",
+    "M-363": "Málaga-Torre del Mar-Hospital Vélez-Torrox",
+    "M-364": "Málaga-Torre del Mar-Vélez Málaga-Periana",
+    "M-365": "Málaga-Torre del Mar-Vélez Málaga-Riogordo",
+    "M-366": "Málaga-Torre del Mar-Cuevas de Nerja",
+    "M-367": "Málaga-Torre del Mar-Maro",
+    "M-368": "Málaga-Torre del Mar-Motril",
+    "M-369": "Almería-Torre del Mar-Málaga",
+    "M-370": "Algarrobo-Torre del Mar-Málaga",
+    "M-380": "Málaga-Torre del Mar Directo",
+    "M-381": "Málaga-Vélez Málaga Directo",
+    "M-382": "Salares-Vélez Málaga-Torre del Mar-Málaga",
+    "M-383": "Alcaucín-Vélez Málaga-Torre del Mar-Málaga",
+}
 
 def norm(s):
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
@@ -66,15 +86,51 @@ def bajar(linea):
             print(f"Línea {linea}, intento {intento + 1}: {e}")
     return None
 
+class Lista(HTMLParser):
+    """Texto de cada fila o enlace de la lista que contiene un código de línea."""
+    def __init__(self):
+        super().__init__()
+        self.texto, self.nombres = [], {}
+    def handle_starttag(self, t, a):
+        if t in ("tr", "li"): self.cerrar()
+    def handle_endtag(self, t):
+        if t in ("tr", "li", "a", "table", "ul"): self.cerrar()
+    def handle_data(self, d):
+        self.texto.append(d)
+    def cerrar(self):
+        m = re.fullmatch(r"(M-\d+[A-Z]?)\W+(.{5,90})", " ".join(" ".join(self.texto).split()))
+        if m:
+            self.nombres.setdefault(m[1], m[2])
+            self.texto = []
+        elif len(" ".join(self.texto).split()) > 1:
+            self.texto = []
+
+def descubrir():
+    """Identificadores de todas las líneas publicadas, para incluir las nuevas."""
+    req = urllib.request.Request(LISTA, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        pagina = r.read().decode("utf-8", "replace")
+    ids = {int(i) for i in re.findall(r"linea=(\d+)", pagina)}
+    lista = Lista()
+    lista.feed(pagina)
+    for codigo, nombre in lista.nombres.items():
+        NOMBRES.setdefault(codigo, nombre)
+    if not ids:
+        sys.exit("No se ha podido leer la lista de líneas: no se publica.")
+    return ids
+
 def main():
-    res = [bajar(l) for l in LINEAS]
+    lineas = sorted(set(LINEAS) | descubrir())
+    with ThreadPoolExecutor(6) as ex:
+        res = list(ex.map(bajar, lineas))
     todos = sorted({v for r in res if r for v in r})
-    fallos = sum(r is None for r in res)
+    fallos = sum(r is None for l, r in zip(lineas, res) if l in LINEAS)
     directos = {v[4] for v in todos}
     print(len(todos), "viajes; líneas:", sorted(directos), "; fallos:", fallos)
     if fallos or "M-260" not in directos or {v[0] for v in todos} != {"a_malaga", "a_tdm"}:
         sys.exit("Datos incompletos: no se publica.")
     datos = {
+        "nombres": {v[4]: NOMBRES[v[4]] for v in todos if v[4] in NOMBRES},
         "actualizado": datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes"),
         "festivos": sorted(d.isoformat() for d in FESTIVOS),
         "viajes": [dict(zip(("sentido", "sale", "llega", "frec", "linea", "paradas"), v)) for v in todos],
