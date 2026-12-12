@@ -20,7 +20,9 @@
   <form id="form" aria-label="Fecha y hora de salida">
     <label>Día <input type="date" id="fecha"></label>
     <label id="campo-hora">Salida <input type="time" id="hora"></label>
-    <button type="button" id="sincronizar">Sincronizar con la fecha actual</button>
+    <button type="button" id="sincronizar" aria-label="Sincronizar con la fecha actual" title="Sincronizar con la fecha actual">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+    </button>
   </form>
   <p id="dia" class="dia"></p>
   <p id="red" class="aviso" role="status" hidden></p>
@@ -56,7 +58,7 @@
     <li><strong>Solo Estación/solo Muelle Heredia:</strong> única parada de las dos disponibles en Málaga.</li>
   </ul>
   <h3>Quiero comprobar otras fechas</h3>
-  <p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de ella. Para volver, pulsa <em>Sincronizar con la fecha actual</em>.</p>
+  <p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de ella. Para volver, pulsa el botón de la flecha circular. No se pueden consultar fechas pasadas.</p>
   <h3>Ten en cuenta</h3>
   <p>No se muestra la posición real del autobús. Los festivos son los de Málaga capital.</p>
 </section>
@@ -103,7 +105,7 @@ function salidas(esRuta, fecha, hora) {
     .map(v => ({...v, fecha: f, faltan: minutos(fecha, hora, f, v.sale)}))
     .sort((a, b) => a.faltan - b.faltan);
   const hoy = delDia(fecha);
-  if (listaDia && !esRuta) return {pasadas: hoy.filter(v => v.faltan < 0), proximas: hoy.filter(v => v.faltan >= 0)};
+  if (listaDia && !esRuta) return {pasadas: hoy.filter(v => v.faltan < 0 && v.faltan >= -MARGEN), proximas: hoy.filter(v => v.faltan >= 0)};
   const pasadas = [...delDia(sumar(fecha, -1)), ...hoy].filter(v => v.faltan < 0 && v.faltan >= -margen);
   return {pasadas, proximas: hoy.filter(v => v.faltan >= 0).slice(0, 3)};
 }
@@ -147,13 +149,17 @@ function pintar(anunciar) {
   });
   $("panel").setAttribute("aria-labelledby", "tab-" + sentido);
   const a = ahora();
+  $("fecha").min = a.fecha;
+  if ($("fecha").value && $("fecha").value < a.fecha) $("fecha").value = a.fecha;
+  if (!enVivo && !listaDia && $("fecha").value === a.fecha && $("hora").value < a.hora) $("hora").value = a.hora;
   if (enVivo) { $("fecha").value = a.fecha; $("hora").value = a.hora; }
   $("campo-hora").hidden = listaDia;
   if (!datos) return;
   const fecha = $("fecha").value, hora = listaDia ? a.hora : $("hora").value;
   $("horarios").hidden = !fecha || !hora;
   if (!fecha || !hora) { $("dia").textContent = "Elige día y hora."; return; }
-  $("dia").textContent = `${bonita(fecha)} (${tipoDia(fecha)})`;
+  const tipo = tipoDia(fecha);
+  $("dia").textContent = bonita(fecha) + (tipo === "Sábado" ? "" : ` (${tipo})`);
   $("seccion-ruta").hidden = listaDia;
   $("t-directos").textContent = listaDia ? "Todos los directos del día" : "Directo";
   const desde = listaDia && fecha !== a.fecha ? "00:00" : hora;
