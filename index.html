@@ -49,7 +49,6 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <div id="panel">
 <div class="trayecto" role="group" aria-label="Trayecto">
 <label>Origen <select id="origen"></select></label>
-<label>Destino <select id="destino"></select></label>
 </div>
 <form id="form" aria-label="Fecha y hora de salida" autocomplete="off">
 <label>Día <input type="date" id="fecha"></label>
@@ -91,7 +90,8 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <ul>
 <li><strong>Próxima salida:</strong> aparece destacada, con los minutos que faltan.</li>
 <li><strong>Ya debería haber salido:</strong> se mantiene atenuada 20 minutos, por si llega con retraso.</li>
-<li><strong>Málaga - Puerto y Málaga - Estación:</strong> solo se muestran los autobuses que paran en el punto elegido (Puerto es Muelle Heredia).</li>
+<li><strong>Málaga - Puerto y Málaga - Estación:</strong> al salir de Málaga solo se muestran los autobuses que paran en el punto elegido (Puerto es Muelle Heredia).</li>
+<li><strong>Solo estación / Solo Muelle Heredia:</strong> saliendo de Torre del Mar, única parada del autobús en Málaga.</li>
 </ul>
 <h3>Quiero comprobar otras fechas</h3>
 <p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de ella. Para volver, pulsa el botón de la flecha circular. No se pueden consultar fechas pasadas. Con el botón de compartir, arriba, puedes enviar a otra persona la fecha, los horarios en pantalla y un enlace.</p>
@@ -106,8 +106,7 @@ const $ = id => document.getElementById(id);
 const MARGEN = 20;
 const MIN_ENTRE_CARGAS = 60e3;
 const LUGARES = {tdm: "Torre del Mar", puerto: "Málaga - Puerto", estacion: "Málaga - Estación"};
-const destinosDe = o => o === "tdm" ? ["estacion", "puerto"] : ["tdm"];
-let origen = "tdm", destino = "estacion";
+let origen = "tdm";
 let datos, sentido = "a_malaga", enVivo = true, firma = "", listaDia = false, enPantalla = null;
 let cargando = null, ultimaCarga = 0, avisoTimer, contexto = "";
 
@@ -159,9 +158,8 @@ function salidas(esRuta, fecha, hora) {
   return {pasadas, proximas: hoy.filter(v => v.faltan >= 0).slice(0, 3)};
 }
 
-const enMalaga = () => origen === "tdm" ? destino : origen;
-const paraEn = v => v.paradas !== (enMalaga() === "puerto" ? "estacion" : "heredia");
-const enParada = v => enMalaga() === "puerto" && v.puerto ? {...v, [v.sentido === "a_malaga" ? "llega" : "sale"]: v.puerto} : v;
+const paraEn = v => origen === "tdm" || v.paradas !== (origen === "puerto" ? "estacion" : "heredia");
+const enParada = v => origen === "puerto" && v.puerto ? {...v, sale: v.puerto} : v;
 
 function el(tag, texto = "", clase = "") {
   const e = document.createElement(tag);
@@ -190,6 +188,11 @@ function elemento(v, siguiente, conCuenta) {
     el("span", `${duracion(v)} de viaje`, "duracion amplio"), el("span", v.linea, "codigo"));
   const nombre = nombreLinea(v);
   if (nombre) li.append(el("p", nombre, "nombre"));
+  if (origen === "tdm" && v.paradas && v.paradas !== "ambas") {
+    const est = v.paradas === "estacion";
+    li.append(el("p", est ? "Solo estación" : "Solo Muelle Heredia", "parada movil"),
+      el("p", est ? "Solo estación de autobuses (no para en Muelle Heredia)" : "Solo Muelle Heredia (no para en la estación)", "parada amplio"));
+  }
   if (v.faltan < 0) li.prepend(el("p", "Debería haber salido", "salido"));
   if (circula(v.frec, v.fecha) === null) li.append(el("p", `Comprobar días: ${v.frec}`, "parada"));
   return li;
@@ -219,7 +222,6 @@ function deRuta(v, siguiente, conCuenta) {
   return li;
 }
 
-/* No pisar el valor mientras la persona está escribiendo en el campo */
 const editando = () => document.activeElement === $("fecha") || document.activeElement === $("hora");
 
 function pintar(anunciar) {
@@ -248,10 +250,10 @@ function pintar(anunciar) {
       .filter(g => !(g.id === "ruta" && listaDia))
       .map(g => `${nombres[g.id]}: ${g.proximas[0] ? "próxima a las " + g.proximas[0].sale : "sin más salidas"}`).join(". ");
   }
-  const nueva = JSON.stringify([enVivo, listaDia, fecha, origen, destino, grupos]);
+  const nueva = JSON.stringify([enVivo, listaDia, fecha, origen, grupos]);
   if (nueva === firma) return;
   firma = nueva;
-  const ctx = JSON.stringify([enVivo, listaDia, fecha, origen, destino]);
+  const ctx = JSON.stringify([enVivo, listaDia, fecha, origen]);
   $("horarios").classList.toggle("anima", ctx !== contexto);
   contexto = ctx;
   enPantalla = {fecha, grupos};
@@ -312,42 +314,37 @@ function cargar(force = false, anunciar = false) {
   return cargando;
 }
 
-function elegir(o, d) {
+function elegir(o) {
   origen = o;
-  destino = destinosDe(o).includes(d) ? d : destinosDe(o)[0];
   sentido = o === "tdm" ? "a_malaga" : "a_tdm";
-  try { sessionStorage.setItem("trayecto", JSON.stringify({origen, destino})); } catch {}
-  const opcion = k => new Option(LUGARES[k], k);
-  $("origen").replaceChildren(...Object.keys(LUGARES).map(opcion));
-  $("destino").replaceChildren(...destinosDe(o).map(opcion));
-  $("origen").value = origen;
-  $("destino").value = destino;
+  try { sessionStorage.setItem("origen", o); } catch {}
+  $("origen").replaceChildren(...Object.keys(LUGARES).map(k => new Option(LUGARES[k], k)));
+  $("origen").value = o;
 }
 function mostrar(app) {
   $("inicio").hidden = app;
   $("app").hidden = $("pie").hidden = $("compartir").hidden = !app;
 }
-function cambiar(o, d) {
-  elegir(o, d);
+function cambiar(o) {
+  elegir(o);
   const url = new URL(location.href);
-  ["origen", "destino", "sentido"].forEach(k => url.searchParams.delete(k));
+  ["origen", "sentido"].forEach(k => url.searchParams.delete(k));
   history.replaceState(null, "", url);
   pintar(true);
 }
 $("origen").addEventListener("change", () => cambiar($("origen").value));
-$("destino").addEventListener("change", () => cambiar(origen, $("destino").value));
 document.querySelectorAll("[data-origen]").forEach(b => b.addEventListener("click", () => {
   mostrar(true); cambiar(b.dataset.origen); $("origen").focus();
 }));
 function iniciar() {
   const q = new URLSearchParams(location.search);
-  let o = q.get("origen"), d = q.get("destino");
+  let o = q.get("origen");
   const s = q.get("sentido");
   if (!o && s) o = s === "a_tdm" ? "estacion" : "tdm";
   if (!LUGARES[o]) {
-    try { ({origen: o, destino: d} = JSON.parse(sessionStorage.getItem("trayecto")) || {}); } catch {}
+    try { o = sessionStorage.getItem("origen"); } catch {}
   }
-  if (LUGARES[o]) { elegir(o, d); mostrar(true); } else mostrar(false);
+  if (LUGARES[o]) { elegir(o); mostrar(true); } else mostrar(false);
 }
 
 $("form").addEventListener("submit", e => e.preventDefault());
@@ -357,7 +354,7 @@ $("fecha").addEventListener("change", modoDia);
 $("hora").addEventListener("change", () => { enVivo = false; pintar(true); });
 
 function textoCompartir() {
-  const trayecto = `${LUGARES[origen]} → ${LUGARES[destino]}`;
+  const trayecto = `${LUGARES[origen]} → ${origen === "tdm" ? "Málaga" : LUGARES.tdm}`;
   const lineas = [`Bus ${trayecto}`, $("dia").textContent];
   for (const g of enPantalla.grupos) {
     if (g.id === "ruta" && listaDia) continue;
@@ -376,7 +373,7 @@ function avisar(texto, ms = 5000) {
 $("compartir").addEventListener("click", async () => {
   if (!enPantalla || $("horarios").hidden) return;
   const url = new URL(location.pathname, location.origin);
-  url.search = new URLSearchParams({fecha: enPantalla.fecha, origen, destino}).toString();
+  url.search = new URLSearchParams({fecha: enPantalla.fecha, origen}).toString();
   const texto = textoCompartir();
   try {
     if (navigator.share) await navigator.share({title: "¿Y el directo?", text: texto, url: url.href});
