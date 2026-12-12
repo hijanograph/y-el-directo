@@ -19,7 +19,6 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script>
-/* Aplica el tema guardado antes de pintar para evitar el parpadeo */
 try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch {}
 </script>
 <link rel="stylesheet" href="estilos.css">
@@ -35,15 +34,23 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 </button>
 </div>
 <h1>¿... y el directo?</h1>
-<div class="tabs" role="tablist" aria-label="Sentido del viaje">
-<button type="button" role="tab" id="tab-a_malaga" data-sentido="a_malaga" aria-controls="panel" aria-selected="true" tabindex="0">Hacia Málaga</button>
-<button type="button" role="tab" id="tab-a_tdm" data-sentido="a_tdm" aria-controls="panel" aria-selected="false" tabindex="-1">Hacia Torre del Mar</button>
-</div>
 </header>
-<div class="pagina">
-<!-- <main> conserva su rol de landmark; el tabpanel va dentro -->
+<section id="inicio" class="inicio" aria-labelledby="t-inicio" hidden>
+<h2 id="t-inicio">¿Desde dónde sales?</h2>
+<div class="tarjetas">
+<button type="button" data-origen="tdm"><strong>Torre del Mar</strong><span>Hacia Málaga</span></button>
+<button type="button" data-origen="puerto"><strong>Málaga - Puerto</strong><span>Muelle Heredia, hacia Torre del Mar</span></button>
+<button type="button" data-origen="estacion"><strong>Málaga - Estación</strong><span>Estación de autobuses, hacia Torre del Mar</span></button>
+</div>
+</section>
+<noscript><p>Esta página necesita JavaScript para mostrar los horarios.</p></noscript>
+<div class="pagina" id="app" hidden>
 <main id="contenido">
-<div id="panel" role="tabpanel" aria-labelledby="tab-a_malaga">
+<div id="panel">
+<div class="trayecto" role="group" aria-label="Trayecto">
+<label>Origen <select id="origen"></select></label>
+<label>Destino <select id="destino"></select></label>
+</div>
 <form id="form" aria-label="Fecha y hora de salida" autocomplete="off">
 <label>Día <input type="date" id="fecha"></label>
 <label id="campo-hora">Salida <input type="time" id="hora"></label>
@@ -75,7 +82,6 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <ol id="ruta" tabindex="0" aria-labelledby="t-ruta"></ol>
 </section>
 </div>
-<noscript><p>Esta página necesita JavaScript para mostrar los horarios.</p></noscript>
 </div>
 </main>
 <details class="info" id="info">
@@ -85,7 +91,7 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <ul>
 <li><strong>Próxima salida:</strong> aparece destacada, con los minutos que faltan.</li>
 <li><strong>Ya debería haber salido:</strong> se mantiene atenuada 20 minutos, por si llega con retraso.</li>
-<li><strong>Solo estación / Solo Muelle Heredia:</strong> el autobús no para en la otra parada de Málaga.</li>
+<li><strong>Málaga - Puerto y Málaga - Estación:</strong> solo se muestran los autobuses que paran en el punto elegido (Puerto es Muelle Heredia).</li>
 </ul>
 <h3>Quiero comprobar otras fechas</h3>
 <p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de ella. Para volver, pulsa el botón de la flecha circular. No se pueden consultar fechas pasadas. Con el botón de compartir, arriba, puedes enviar a otra persona la fecha, los horarios en pantalla y un enlace.</p>
@@ -93,17 +99,18 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <p>No se muestra la posición real del autobús. Los festivos son los de Málaga capital. Las horas de llegada son aproximadas.</p>
 </details>
 </div>
-<footer id="pie"></footer>
+<footer id="pie" hidden></footer>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const MARGEN = 20;          // minutos que se mantiene atenuada una salida ya pasada
+const MARGEN = 20;
 const MIN_ENTRE_CARGAS = 60e3;
-const pestanas = [...document.querySelectorAll("[role=tab]")];
+const LUGARES = {tdm: "Torre del Mar", puerto: "Málaga - Puerto", estacion: "Málaga - Estación"};
+const destinosDe = o => o === "tdm" ? ["estacion", "puerto"] : ["tdm"];
+let origen = "tdm", destino = "estacion";
 let datos, sentido = "a_malaga", enVivo = true, firma = "", listaDia = false, enPantalla = null;
 let cargando = null, ultimaCarga = 0, avisoTimer, contexto = "";
 
-/* Los formateadores son caros de crear: se crean una sola vez */
 const fmtAhora = new Intl.DateTimeFormat("en-CA", {timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
 const fmtBonita = new Intl.DateTimeFormat("es-ES", {weekday: "long", day: "numeric", month: "long", timeZone: "UTC"});
 
@@ -142,7 +149,8 @@ function redondear(h) {
 function salidas(esRuta, fecha, hora) {
   const margen = enVivo ? MARGEN : 0;
   const delDia = f => datos.viajes
-    .filter(v => v.sentido === sentido && (v.linea === "M-260") === esRuta && circula(v.frec, f) !== false)
+    .filter(v => v.sentido === sentido && (v.linea === "M-260") === esRuta && circula(v.frec, f) !== false && paraEn(v))
+    .map(enParada)
     .map(v => ({...v, fecha: f, faltan: minutos(fecha, hora, f, v.sale)}))
     .sort((a, b) => a.faltan - b.faltan);
   const hoy = delDia(fecha);
@@ -150,6 +158,10 @@ function salidas(esRuta, fecha, hora) {
   const pasadas = [...delDia(sumar(fecha, -1)), ...hoy].filter(v => v.faltan < 0 && v.faltan >= -margen);
   return {pasadas, proximas: hoy.filter(v => v.faltan >= 0).slice(0, 3)};
 }
+
+const enMalaga = () => origen === "tdm" ? destino : origen;
+const paraEn = v => v.paradas !== (enMalaga() === "puerto" ? "estacion" : "heredia");
+const enParada = v => enMalaga() === "puerto" && v.puerto ? {...v, [v.sentido === "a_malaga" ? "llega" : "sale"]: v.puerto} : v;
 
 function el(tag, texto = "", clase = "") {
   const e = document.createElement(tag);
@@ -178,11 +190,6 @@ function elemento(v, siguiente, conCuenta) {
     el("span", `${duracion(v)} de viaje`, "duracion amplio"), el("span", v.linea, "codigo"));
   const nombre = nombreLinea(v);
   if (nombre) li.append(el("p", nombre, "nombre"));
-  if (v.paradas && v.paradas !== "ambas") {
-    const est = v.paradas === "estacion";
-    li.append(el("p", est ? "Solo estación" : "Solo Muelle Heredia", "parada movil"),
-      el("p", est ? "Solo estación de autobuses (no para en Muelle Heredia)" : "Solo Muelle Heredia (no para en la estación)", "parada amplio"));
-  }
   if (v.faltan < 0) li.prepend(el("p", "Debería haber salido", "salido"));
   if (circula(v.frec, v.fecha) === null) li.append(el("p", `Comprobar días: ${v.frec}`, "parada"));
   return li;
@@ -216,12 +223,6 @@ function deRuta(v, siguiente, conCuenta) {
 const editando = () => document.activeElement === $("fecha") || document.activeElement === $("hora");
 
 function pintar(anunciar) {
-  pestanas.forEach(b => {
-    const activa = b.dataset.sentido === sentido;
-    b.setAttribute("aria-selected", String(activa));
-    b.tabIndex = activa ? 0 : -1;
-  });
-  $("panel").setAttribute("aria-labelledby", "tab-" + sentido);
   const a = ahora();
   $("fecha").min = a.fecha;
   if (!editando()) {
@@ -235,7 +236,7 @@ function pintar(anunciar) {
   $("horarios").hidden = !fecha || !hora;
   if (!fecha || !hora) { $("dia").textContent = "Elige día y hora."; return; }
   const tipo = tipoDia(fecha);
-  $("dia").textContent = bonita(fecha) + (tipo === "Sábado" ? "" : ` (${tipo.toLowerCase()})`);
+  $("dia").textContent = `${bonita(fecha)} (${tipo === "Festivo" ? "festivo" : "laborable"})`;
   $("seccion-ruta").hidden = listaDia;
   $("t-directos").textContent = listaDia ? "Todos los directos del día" : "Directo";
   const desde = listaDia && fecha !== a.fecha ? "00:00" : hora;
@@ -247,11 +248,10 @@ function pintar(anunciar) {
       .filter(g => !(g.id === "ruta" && listaDia))
       .map(g => `${nombres[g.id]}: ${g.proximas[0] ? "próxima a las " + g.proximas[0].sale : "sin más salidas"}`).join(". ");
   }
-  const nueva = JSON.stringify([enVivo, listaDia, fecha, sentido, grupos]);
+  const nueva = JSON.stringify([enVivo, listaDia, fecha, origen, destino, grupos]);
   if (nueva === firma) return;
   firma = nueva;
-  /* La animación de entrada solo al cambiar de pestaña/fecha, no en cada cambio de minuto */
-  const ctx = JSON.stringify([enVivo, listaDia, fecha, sentido]);
+  const ctx = JSON.stringify([enVivo, listaDia, fecha, origen, destino]);
   $("horarios").classList.toggle("anima", ctx !== contexto);
   contexto = ctx;
   enPantalla = {fecha, grupos};
@@ -289,7 +289,6 @@ function pintarPie() {
   $("pie").replaceChildren(p);
 }
 
-/* force = true ignora el límite de frecuencia (botones de reintento y sincronizar) */
 function cargar(force = false, anunciar = false) {
   if (cargando) return cargando;
   if (!force && datos && Date.now() - ultimaCarga < MIN_ENTRE_CARGAS) return Promise.resolve();
@@ -313,16 +312,43 @@ function cargar(force = false, anunciar = false) {
   return cargando;
 }
 
-pestanas.forEach((b, i) => {
-  b.addEventListener("click", () => { sentido = b.dataset.sentido; pintar(true); });
-  b.addEventListener("keydown", e => {
-    const n = pestanas.length;
-    const j = {ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1}[e.key];
-    if (j === undefined) return;
-    e.preventDefault();
-    pestanas[j].focus(); pestanas[j].click();
-  });
-});
+function elegir(o, d) {
+  origen = o;
+  destino = destinosDe(o).includes(d) ? d : destinosDe(o)[0];
+  sentido = o === "tdm" ? "a_malaga" : "a_tdm";
+  try { sessionStorage.setItem("trayecto", JSON.stringify({origen, destino})); } catch {}
+  const opcion = k => new Option(LUGARES[k], k);
+  $("origen").replaceChildren(...Object.keys(LUGARES).map(opcion));
+  $("destino").replaceChildren(...destinosDe(o).map(opcion));
+  $("origen").value = origen;
+  $("destino").value = destino;
+}
+function mostrar(app) {
+  $("inicio").hidden = app;
+  $("app").hidden = $("pie").hidden = $("compartir").hidden = !app;
+}
+function cambiar(o, d) {
+  elegir(o, d);
+  const url = new URL(location.href);
+  ["origen", "destino", "sentido"].forEach(k => url.searchParams.delete(k));
+  history.replaceState(null, "", url);
+  pintar(true);
+}
+$("origen").addEventListener("change", () => cambiar($("origen").value));
+$("destino").addEventListener("change", () => cambiar(origen, $("destino").value));
+document.querySelectorAll("[data-origen]").forEach(b => b.addEventListener("click", () => {
+  mostrar(true); cambiar(b.dataset.origen); $("origen").focus();
+}));
+function iniciar() {
+  const q = new URLSearchParams(location.search);
+  let o = q.get("origen"), d = q.get("destino");
+  const s = q.get("sentido");
+  if (!o && s) o = s === "a_tdm" ? "estacion" : "tdm";
+  if (!LUGARES[o]) {
+    try { ({origen: o, destino: d} = JSON.parse(sessionStorage.getItem("trayecto")) || {}); } catch {}
+  }
+  if (LUGARES[o]) { elegir(o, d); mostrar(true); } else mostrar(false);
+}
 
 $("form").addEventListener("submit", e => e.preventDefault());
 const modoDia = () => { enVivo = false; listaDia = true; pintar(true); };
@@ -331,7 +357,7 @@ $("fecha").addEventListener("change", modoDia);
 $("hora").addEventListener("change", () => { enVivo = false; pintar(true); });
 
 function textoCompartir() {
-  const trayecto = sentido === "a_malaga" ? "Torre del Mar → Málaga" : "Málaga → Torre del Mar";
+  const trayecto = `${LUGARES[origen]} → ${LUGARES[destino]}`;
   const lineas = [`Bus ${trayecto}`, $("dia").textContent];
   for (const g of enPantalla.grupos) {
     if (g.id === "ruta" && listaDia) continue;
@@ -350,7 +376,7 @@ function avisar(texto, ms = 5000) {
 $("compartir").addEventListener("click", async () => {
   if (!enPantalla || $("horarios").hidden) return;
   const url = new URL(location.pathname, location.origin);
-  url.search = new URLSearchParams({fecha: enPantalla.fecha, sentido}).toString();
+  url.search = new URLSearchParams({fecha: enPantalla.fecha, origen, destino}).toString();
   const texto = textoCompartir();
   try {
     if (navigator.share) await navigator.share({title: "¿Y el directo?", text: texto, url: url.href});
@@ -376,11 +402,9 @@ $("tema").addEventListener("click", () => {
 oscuro.addEventListener("change", rotularTema);
 rotularTema();
 
-/* Información: abierta en pantallas anchas, plegada en móvil; solo se fuerza al cambiar de tamaño */
 const ancho = matchMedia("(min-width: 48rem)");
 const plegar = () => {
   $("info").open = ancho.matches;
-  /* En pantallas anchas el resumen no es interactivo (CSS): que tampoco reciba foco */
   $("info").querySelector("summary").tabIndex = ancho.matches ? -1 : 0;
 };
 ancho.addEventListener("change", plegar);
@@ -388,7 +412,6 @@ plegar();
 
 function leerEnlace() {
   const q = new URLSearchParams(location.search), f = q.get("fecha");
-  if (q.get("sentido") === "a_tdm") sentido = "a_tdm";
   if (!f) return;
   $("fecha").value = f;
   if ($("fecha").value && f >= ahora().fecha) { enVivo = false; listaDia = true; }
@@ -406,7 +429,6 @@ addEventListener("online", () => { estadoRed(); cargar(true); });
 addEventListener("offline", estadoRed);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { pintar(); cargar(); programar(); } });
 
-/* Refresco alineado con el cambio de minuto y sin trabajar con la pestaña oculta */
 let reloj;
 function programar() {
   clearTimeout(reloj);
@@ -415,10 +437,10 @@ function programar() {
 }
 setInterval(() => { if (!document.hidden) cargar(); }, 15 * 60 * 1000);
 
-/* Registrar el service worker cuando la página ya ha cargado, para no competir con el primer pintado */
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 estadoRed();
+iniciar();
 leerEnlace();
 pintar();
 programar();
