@@ -10,12 +10,14 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write   # solo para el paso "mantener activo"
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
   publicar:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -25,9 +27,18 @@ jobs:
         with:
           python-version: "3.12"
       - run: python actualizar_horarios.py
-      - run: mkdir sitio && cp index.html estilos.css sw.js horarios.json sitio/
+      - run: |
+          mkdir sitio
+          cp index.html estilos.css sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png icon-maskable-512.png horarios.json sitio/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: sitio
       - id: deploy
         uses: actions/deploy-pages@v4
+      # GitHub desactiva los workflows programados de repos públicos tras 60 días sin actividad.
+      # Re-habilitarlo en cada ejecución evita que la web deje de actualizarse sin avisar.
+      - name: Mantener activo el workflow programado
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/publicar.yml/enable"
