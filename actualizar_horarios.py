@@ -58,6 +58,9 @@ class Tablas(HTMLParser):
 
 def viajes(pagina):
     p = Tablas(); p.feed(pagina)
+    if not p.titulo:
+        m = re.search(r"\b(M-\d+[A-Z]?)\s+-\s+\D", pagina)
+        p.titulo = m[1] if m else ""
     cab, res = None, []
     for f in p.filas:
         n = [norm(c) for c in f]
@@ -87,7 +90,7 @@ def bajar(linea):
                 return viajes(r.read().decode(r.headers.get_content_charset() or "utf-8", "replace"))
         except Exception as e:
             print(f"Línea {linea}, intento {intento + 1}: {e}")
-            time.sleep(2 ** intento)  # 1 s, 2 s, 4 s: no martillear al servidor
+            time.sleep(2 ** intento)
     return None
 
 class Lista(HTMLParser):
@@ -128,6 +131,10 @@ def main():
     with ThreadPoolExecutor(6) as ex:
         res = list(ex.map(bajar, lineas))
     todos = sorted({v for r in res if r for v in r})
+    for l, r in zip(lineas, res):
+        if l in LINEAS:
+            print(f"Línea {l}: {'error' if r is None else len(r)} viajes, "
+                  f"{sum(bool(v[6]) for v in r or [])} con Muelle Heredia")
     fallos = sum(r is None for l, r in zip(lineas, res) if l in LINEAS)
     directos = {v[4] for v in todos}
     print(len(todos), "viajes; líneas:", sorted(directos), "; fallos:", fallos)
