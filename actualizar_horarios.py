@@ -9,7 +9,7 @@ URL = "https://siu.ctmam.ctan.es/es/movil/horarios_lineas_tabla.php?from=1&linea
 # Identificadores a revisar; solo cuentan las tablas que unen Málaga y Torre del Mar
 LINEAS = [281, *range(318, 336)]
 FESTIVOS = {date.fromisoformat(d) for d in """2026-12-08 2026-12-25 2027-01-01 2027-01-06
-2027-03-01 2027-03-25 2027-03-26 2027-05-01 2027-08-16 2027-10-12 2027-11-01
+2027-03-01 2027-03-25 2027-03-26 2027-05-01 2027-08-16 2027-08-19 2027-09-08 2027-10-12 2027-11-01
 2027-12-06 2027-12-08 2027-12-25""".split()}
 
 def norm(s):
