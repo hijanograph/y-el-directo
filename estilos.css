@@ -10,7 +10,7 @@
 body{margin:0 auto;max-width:32rem;padding:24px 16px;font:var(--t-m)/1.5 system-ui,sans-serif;background:var(--fondo);color:var(--texto)}
 h1{font-size:var(--t-xl);line-height:1.2;margin:0 0 16px}
 h2{font-size:var(--t-l);line-height:1.3;margin:24px 0 8px}
-h2 small{font-size:var(--t-s);font-weight:400;color:var(--suave)}
+h2 small{margin-left:8px;font-size:var(--t-s);font-weight:400;color:var(--suave)}
 h3{font-size:var(--t-m);margin:16px 0 4px}
 p{margin:0 0 8px}
 button,input{font:inherit;color:var(--texto);background:var(--caja);border:var(--borde);border-radius:var(--radio);min-height:44px;padding:8px 12px;transition:background-color .2s,border-color .2s,color .2s}
@@ -26,9 +26,8 @@ button:hover,input:hover{border-color:var(--acento)}
 form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 8px}
 label{font-size:var(--t-xs);color:var(--suave);min-width:0}
 label input{display:block;width:100%;margin-top:4px;font-size:var(--t-m)}
-#volver{grid-column:1/-1;color:var(--acento)}
+#sincronizar{grid-column:1/-1;color:var(--acento)}
 .dia{font-size:var(--t-s);color:var(--suave)}
-.dia::first-letter{text-transform:uppercase}
 
 ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .viaje,.vacio{background:var(--caja);border:var(--borde);border-radius:var(--radio);padding:12px 16px;animation:entrar .25s ease-out}
@@ -45,6 +44,16 @@ ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pasada time,.pasada .llegada{color:var(--suave);font-weight:400}
 .viaje .salido,.aviso{color:var(--aviso);background:var(--aviso-fondo);border-radius:4px;padding:2px 8px}
 .vacio{color:var(--suave);font-size:var(--t-s)}
+
+.ruta{margin-top:24px;border-top:var(--borde);color:var(--suave)}
+.ruta h2{font-size:var(--t-s);margin-top:12px}
+.ruta ol{display:flex;gap:8px;overflow-x:auto}
+.ruta li{flex:1 0 0;min-width:68px;display:flex;flex-direction:column;text-align:center;font-size:var(--t-xs);line-height:1.3;font-variant-numeric:tabular-nums}
+.ruta time{font-size:var(--t-m);font-weight:600;color:var(--texto)}
+.ruta .pasada{border:0}
+.ruta .pasada time{color:var(--suave);font-weight:400}
+.ruta .salido{color:var(--aviso)}
+.ruta .vacio{animation:none;background:none;border:0;padding:0;text-align:left}
 
 .cargando{display:grid;gap:8px;margin-top:24px}
 .cargando i{height:64px;border-radius:var(--radio);background:var(--linea);animation:latido 1.2s ease-in-out infinite alternate}
