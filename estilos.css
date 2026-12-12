@@ -96,13 +96,17 @@ footer{margin-top:32px;padding-top:16px;border-top:var(--borde);font-size:var(--
 @media (min-width:48rem){
   body{max-width:62rem;padding:32px 32px 48px}
   h1{font-size:2.75rem}
-  .pagina{display:grid;grid-template-columns:minmax(0,1fr) 18rem;gap:48px;align-items:start}
+  #panel{display:grid;grid-template-columns:20rem minmax(0,1fr);gap:48px;align-items:start;margin-top:16px}
+  .controles{position:sticky;top:24px}
+  .resultados h2:first-child,.resultados section:first-child h2{margin-top:0}
   .amplio{display:block}
   .tarjetas{grid-template-columns:repeat(3,1fr)}
   .movil{display:none}
   .viaje .duracion{color:var(--suave);font-size:var(--t-s)}
   label input{font-size:var(--t-s)}
-  .info{margin-top:20px}
+  .info{margin-top:56px}
+  .info::details-content{columns:2;column-gap:48px}
+  .info h3{break-after:avoid}
   .info summary{pointer-events:none}
   .info summary::after{display:none}
 }

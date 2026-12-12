@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+const RAIZ = location.pathname.replace(/\/(tdm|puerto|estacion)(\/.*)?$/, "/").replace(/[^/]*$/, "");
+document.head.append(Object.assign(document.createElement("base"), {href: RAIZ}));
+const VISTA = (() => {
+  const q = new URLSearchParams(location.search);
+  const [origen, fecha, hora] = location.pathname.slice(RAIZ.length).split("/");
+  if (/^(tdm|puerto|estacion)$/.test(origen)) return {origen, fecha, hora: hora && hora.replace(/^(\d\d)(\d\d)$/, "$1:$2")};
+  const s = q.get("sentido");
+  return {origen: q.get("origen") || (s && (s === "a_tdm" ? "estacion" : "tdm")), fecha: q.get("fecha"), hora: q.get("hora")};
+})();
+</script>
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fcfaf5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b1c1e" media="(prefers-color-scheme: dark)">
@@ -48,6 +59,7 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <div class="pagina" id="app" hidden>
 <main id="contenido">
 <div id="panel">
+<div class="controles">
 <div class="trayecto" role="group" aria-label="Trayecto">
 <label>Origen <select id="origen"></select></label>
 </div>
@@ -64,6 +76,8 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <p id="enlace" class="enlace" role="status"></p>
 <p id="red" class="aviso" role="status" hidden></p>
 <p id="resumen" class="oculto" aria-live="polite"></p>
+</div>
+<div class="resultados">
 <div id="cargando" class="cargando" role="status">
 <span class="oculto">Cargando horarios…</span><i></i><i></i><i></i>
 </div>
@@ -82,6 +96,7 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <p id="nombre-ruta" class="nombre"></p>
 <ol id="ruta" tabindex="0" aria-labelledby="t-ruta"></ol>
 </section>
+</div>
 </div>
 </div>
 </main>
@@ -335,23 +350,21 @@ function cambiar(o) {
 
   function actualizarEnlace() {
   if ($("app").hidden) return;
-  const q = new URLSearchParams({origen});
+  /* Formato: /origen/fecha/hora, por ejemplo /tdm/2026-12-25 */
+  const partes = [origen];
   if (!enVivo && $("fecha").value) {
-    q.set("fecha", $("fecha").value);
-    if (!listaDia && $("hora").value) q.set("hora", $("hora").value);
+    partes.push($("fecha").value);
+    if (!listaDia && $("hora").value) partes.push($("hora").value.replace(":", ""));
   }
-  const nueva = `${location.pathname}?${q.toString().replace("%3A", ":")}`;
-  if (nueva !== location.pathname + location.search) history.replaceState(null, "", nueva);
+  const nueva = RAIZ + partes.join("/");
+  if (nueva !== location.pathname || location.search) history.replaceState(null, "", nueva);
 }
 $("origen").addEventListener("change", () => cambiar($("origen").value));
 document.querySelectorAll("[data-origen]").forEach(b => b.addEventListener("click", () => {
   mostrar(true); cambiar(b.dataset.origen); $("origen").focus();
 }));
 function iniciar() {
-  const q = new URLSearchParams(location.search);
-  let o = q.get("origen");
-  const s = q.get("sentido");
-  if (!o && s) o = s === "a_tdm" ? "estacion" : "tdm";
+  let o = VISTA.origen;
   if (!LUGARES[o]) {
     try { o = sessionStorage.getItem("origen"); } catch {}
   }
@@ -405,7 +418,7 @@ ancho.addEventListener("change", plegar);
 plegar();
 
 function leerEnlace() {
-  const q = new URLSearchParams(location.search), f = q.get("fecha"), h = q.get("hora");
+  const {fecha: f, hora: h} = VISTA;
   if (!f || performance.getEntriesByType("navigation")[0]?.type === "reload") return;
   $("fecha").value = f;
   if ($("fecha").value && f >= ahora().fecha) {

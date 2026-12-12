@@ -1,8 +1,7 @@
-const CACHE = "bus-v2";
+const CACHE = "bus-v3";
 const ARCHIVOS = ["./", "estilos.css", "horarios.json", "icon.svg", "icon-192.png", "manifest.webmanifest"];
-const ESPERA_RED = 4000; // ms antes de servir la copia guardada si la red va lenta
+const ESPERA_RED = 4000;
 
-/* Sin query string: cada enlace compartido (?fecha=…&sentido=…) no crea una entrada nueva */
 const clave = req => { const u = new URL(req.url); return u.origin + u.pathname; };
 
 self.addEventListener("install", e => {
@@ -27,15 +26,17 @@ self.addEventListener("fetch", e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE), key = clave(req);
     const red = fetch(req, {cache: "no-cache"}).then(r => {
-      if (r.ok) e.waitUntil(cache.put(key, r.clone()));
+      const ruta = req.mode === "navigate" && key !== self.registration.scope;
+      if (r.ok && !ruta) e.waitUntil(cache.put(key, r.clone()));
       return r;
     });
-    red.catch(() => {}); // evita "unhandled rejection" si pierde la carrera
+    red.catch(() => {});
     try {
-      // Red primero (datos frescos), pero sin esperar eternamente con mala cobertura
       return await Promise.race([red, new Promise((_, no) => setTimeout(no, ESPERA_RED))]);
     } catch {
-      return (await cache.match(key)) || red.catch(() => Response.error());
+      return (await cache.match(key)) ||
+        (req.mode === "navigate" && await cache.match(self.registration.scope)) ||
+        red.catch(() => Response.error());
     }
   })());
 });

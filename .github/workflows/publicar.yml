@@ -10,7 +10,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
-  actions: write   # solo para el paso "mantener activo"
+  actions: write
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -30,13 +30,12 @@ jobs:
       - run: |
           mkdir sitio
           cp index.html estilos.css sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png icon-maskable-512.png horarios.json sitio/
+          python crear_rutas.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: sitio
       - id: deploy
         uses: actions/deploy-pages@v4
-      # GitHub desactiva los workflows programados de repos públicos tras 60 días sin actividad.
-      # Re-habilitarlo en cada ejecución evita que la web deje de actualizarse sin avisar.
       - name: Mantener activo el workflow programado
         continue-on-error: true
         env:
