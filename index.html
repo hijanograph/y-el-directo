@@ -155,7 +155,15 @@ function elemento(v, siguiente, conCuenta) {
   if (circula(v.frec, v.fecha) === null) li.append(el("p", `Comprobar días: ${v.frec}`, "parada"));
   return li;
 }
-const nombreLinea = v => datos.nombres?.[v.linea] ?? "";
+function ordenarNombre(nombre, haciaMalaga) {
+  const directo = / Directo$/i.test(nombre) ? " Directo" : "";
+  const partes = nombre.slice(0, nombre.length - directo.length).split("-").map(p => p.trim());
+  const m = partes.indexOf("Málaga"), t = partes.findIndex(p => /^Torre del? Mar$/i.test(p));
+  if (m < 0) return nombre;
+  const malagaAlFinal = t >= 0 ? m > t : m > 0;
+  return (malagaAlFinal === haciaMalaga ? partes : partes.reverse()).join("-") + directo;
+}
+const nombreLinea = v => ordenarNombre(datos.nombres?.[v.linea] ?? "", v.sentido === "a_malaga");
 function duracion(v) {
   const m = (minutos(v.fecha, v.sale, v.fecha, v.llega) + 1440) % 1440, h = Math.floor(m / 60);
   return (h ? `${h} h ` : "") + `${m % 60} min`;
@@ -200,7 +208,7 @@ function pintar(anunciar) {
   if (nueva === firma) return;
   firma = nueva;
   enPantalla = {fecha, grupos};
-  const ruta = datos.viajes.find(v => v.linea === "M-260");
+  const ruta = datos.viajes.find(v => v.linea === "M-260" && v.sentido === sentido);
   $("nombre-ruta").textContent = ruta ? `M-260 · ${nombreLinea(ruta)}` : "";
   for (const g of grupos) {
     const crear = g.id === "ruta" ? deRuta : elemento;
@@ -266,7 +274,6 @@ $("compartir").onclick = async () => {
     if (e.name !== "AbortError") $("enlace").textContent = `Copia este enlace: ${url.href}`;
   }
 };
-// Tema: sigue al dispositivo hasta que se elige uno
 const oscuro = matchMedia("(prefers-color-scheme: dark)");
 const temaActual = () => document.documentElement.dataset.theme || (oscuro.matches ? "dark" : "light");
 function rotularTema() {
