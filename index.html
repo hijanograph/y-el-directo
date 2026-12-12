@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bus Torre del Mar - Málaga</title>
+<style>
+:root{--fondo:#f4f6f8;--caja:#fff;--texto:#17212b;--suave:#5c6b7a;--acento:#0a6c74}
+@media(prefers-color-scheme:dark){:root{--fondo:#11171d;--caja:#1b242d;--texto:#e8eef3;--suave:#9aabbb;--acento:#4fc3cc}}
+body{margin:0 auto;max-width:32rem;padding:16px;font-family:system-ui,sans-serif;background:var(--fondo);color:var(--texto)}
+h1{font-size:1.3rem}h2{font-size:1rem;margin:20px 0 8px;color:var(--acento)}
+nav{display:flex;gap:4px}
+nav button{flex:1;padding:10px 4px}
+button,input,select{font:inherit;border:1px solid var(--suave);border-radius:8px;background:var(--caja);color:var(--texto);padding:8px}
+nav button[aria-selected=true]{background:var(--acento);color:var(--fondo);border-color:var(--acento)}
+.dia{background:var(--caja);border-left:4px solid var(--acento);padding:10px;border-radius:6px}
+.viaje{background:var(--caja);border-radius:8px;padding:10px;margin-bottom:6px}
+.viaje b{font-size:1.5rem}
+small,.nota{color:var(--suave)}
+label{display:block;margin:10px 0}
+</style>
+</head>
+<body>
+<h1>Bus Torre del Mar · Málaga</h1>
+<nav role="tablist">
+  <button data-tab="a_malaga">T. del Mar → Málaga</button>
+  <button data-tab="a_tdm">Málaga → T. del Mar</button>
+  <button data-tab="plan">Programar</button>
+</nav>
+<p class="dia" id="dia"></p>
+<form id="form" hidden>
+  <label>Trayecto <select id="sentido"><option value="a_malaga">Torre del Mar → Málaga</option><option value="a_tdm">Málaga → Torre del Mar</option></select></label>
+  <label>Día <input type="date" id="fecha" required></label>
+  <label>Hora de salida (a partir de) <input type="time" id="hora" required></label>
+  <button type="button" id="guardar">Guardar este trayecto</button>
+  <div id="guardados"></div>
+</form>
+<main id="lista">Cargando horarios…</main>
+<p class="nota"><small id="pie"></small></p>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NOMBRES = {a_malaga: "T. del Mar → Málaga", a_tdm: "Málaga → T. del Mar"};
+let datos, pestana = "a_malaga";
+
+// Fecha y hora de España, sea cual sea la zona del dispositivo
+function ahora() {
+  const p = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Madrid", dateStyle: "short", timeStyle: "short"}).format(new Date());
+  return {fecha: p.slice(0, 10), hora: p.slice(11, 16)};
+}
+const aFecha = f => new Date(f + "T12:00:00Z");
+function sumar(f, n) { const d = aFecha(f); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+const bonita = f => aFecha(f).toLocaleDateString("es-ES", {weekday: "long", day: "numeric", month: "long", timeZone: "UTC"});
+
+function tipoDia(f) {
+  const s = aFecha(f).getUTCDay();
+  if (s === 0 || datos.festivos.includes(f)) return "Domingo o festivo";
+  return s === 6 ? "Sábado" : "Diario (laborable)";
+}
+// true/false según el día; null si el código no se conoce
+function circula(frec, f) {
+  const t = tipoDia(f), lab = t.startsWith("Diario"), sab = t === "Sábado", fest = t.startsWith("Domingo");
+  const reglas = {"diari": true, "diario": true, "l-v": lab, "lslab": lab || sab, "slab": sab,
+                  "df": fest, "sdf": sab || fest, "l-v,d": lab || fest};
+  const r = reglas[frec.replace(/ /g, "")];
+  return r === undefined ? null : r;
+}
+function proximos(sentido, esRuta, fecha, hora) {
+  const res = [];
+  for (let k = 0; k < 8 && res.length < 3; k++) {
+    const f = sumar(fecha, k);
+    datos.viajes
+      .filter(v => v.sentido === sentido && (v.linea === "M-260") === esRuta &&
+                   circula(v.frec, f) !== false && (k > 0 || v.sale >= hora))
+      .sort((a, b) => a.sale.localeCompare(b.sale))
+      .forEach(v => res.push({...v, fecha: f}));
+  }
+  return res.slice(0, 3);
+}
+function el(tag, texto, clase) {
+  const e = document.createElement(tag);
+  e.textContent = texto;
+  if (clase) e.className = clase;
+  return e;
+}
+function pintar() {
+  const plan = pestana === "plan";
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === pestana));
+  $("form").hidden = !plan;
+  if (!datos) return;
+  const sentido = plan ? $("sentido").value : pestana;
+  const {fecha, hora} = plan ? {fecha: $("fecha").value, hora: $("hora").value} : ahora();
+  $("lista").textContent = "";
+  if (!fecha || !hora) { $("dia").textContent = "Elige día y hora."; return; }
+  $("dia").textContent = `${bonita(fecha)} · ${tipoDia(fecha)} · desde las ${hora}`;
+  for (const [titulo, esRuta] of [["Directos", false], ["Ruta (M-260, con paradas)", true]]) {
+    $("lista").append(el("h2", titulo));
+    const lista = proximos(sentido, esRuta, fecha, hora);
+    if (!lista.length) $("lista").append(el("p", "No hay salidas en los próximos días.", "nota"));
+    for (const v of lista) {
+      const caja = el("div", "", "viaje");
+      caja.append(el("b", v.sale), ` llega ${v.llega} · ${v.linea}`);
+      if (v.fecha !== fecha) caja.append(el("div", `${bonita(v.fecha)} · ${tipoDia(v.fecha)}`, "nota"));
+      if (circula(v.frec, v.fecha) === null) caja.append(el("div", `Comprobar días: ${v.frec}`, "nota"));
+      $("lista").append(caja);
+    }
+  }
+}
+function leer() { try { return JSON.parse(localStorage.getItem("trayectos")) || []; } catch { return []; } }
+function escribir(l) { try { localStorage.setItem("trayectos", JSON.stringify(l)); } catch {} pintarGuardados(); }
+function pintarGuardados() {
+  $("guardados").textContent = "";
+  leer().forEach((t, i) => {
+    const fila = el("p", "");
+    const ver = el("button", `${NOMBRES[t.sentido]} · ${t.fecha.split("-").reverse().join("/")} ${t.hora}`);
+    const borrar = el("button", "Borrar");
+    ver.type = borrar.type = "button";
+    ver.onclick = () => { $("sentido").value = t.sentido; $("fecha").value = t.fecha; $("hora").value = t.hora; pintar(); };
+    borrar.onclick = () => escribir(leer().filter((_, j) => j !== i));
+    fila.append(ver, " ", borrar);
+    $("guardados").append(fila);
+  });
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { pestana = b.dataset.tab; pintar(); });
+$("form").oninput = pintar;
+$("form").onsubmit = e => e.preventDefault();
+$("guardar").onclick = () => {
+  if (!$("form").reportValidity()) return;
+  escribir([...leer(), {sentido: $("sentido").value, fecha: $("fecha").value, hora: $("hora").value}]);
+};
+$("fecha").value = ahora().fecha;
+$("hora").value = ahora().hora;
+pintarGuardados();
+pintar();
+fetch("horarios.json", {cache: "no-cache"})
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(d => {
+    datos = d;
+    $("pie").textContent = `Horarios programados del Consorcio de Transporte de Málaga (ctmam.es), descargados el ${d.actualizado.slice(0, 10).split("-").reverse().join("/")}.`;
+    pintar();
+    setInterval(() => { if (pestana !== "plan") pintar(); }, 30000);
+  })
+  .catch(() => $("lista").textContent = "No se han podido cargar los horarios.");
+</script>
+</body>
+</html>
