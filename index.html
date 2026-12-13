@@ -103,17 +103,12 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <details class="info" id="info">
 <summary><h2>Sobre esta página</h2></summary>
 <p>Desde la entrada a la red del Consorcio de Transporte Metropolitano del Área de Málaga en mayo de 2026, disfrutamos de una tarifa reducida a cambio de la reducción de algunos servicios, como la información clara y accesible sobre horarios de salida y llegada. Esta web sin ánimo de lucro nace para acabar con dicho problema.</p>
-<h3>Cómo se lee</h3>
-<ul>
-<li><strong>Próxima salida:</strong> aparece destacada, con los minutos que faltan.</li>
-<li><strong>Ya debería haber salido:</strong> se mantiene atenuada 20 minutos, por si llega con retraso.</li>
-<li><strong>Málaga - Puerto y Málaga - Estación:</strong> al salir de Málaga solo se muestran los autobuses que paran en el punto elegido (Puerto es Muelle Heredia).</li>
-<li><strong>Solo estación / Solo Muelle Heredia:</strong> saliendo de Torre del Mar, única parada del autobús en Málaga.</li>
-</ul>
-<h3>Quiero comprobar otras fechas</h3>
-<p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de ella. Para volver, pulsa el botón de la flecha circular. No se pueden consultar fechas pasadas. Con el botón de la cadena, arriba, copias el enlace a lo que estás viendo para enviárselo a otra persona.</p>
+<h3>Para comprobar otras fechas</h3>
+<p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de la misma. Para volver, pulsa el botón de actualizar. No se pueden consultar fechas pasadas.</p>
 <h3>Ten en cuenta</h3>
 <p>No se muestra la posición real del autobús. Los festivos son los de Málaga capital. Las horas de llegada son aproximadas.</p>
+<h3>Contacto</h3>
+<p>Para dudas, problemas, sugerencias y comentarios, usar el correo hijano.graph@gmail.com</p>
 </details>
 </div>
 <footer id="pie" hidden></footer>
@@ -280,7 +275,7 @@ function pintar(anunciar) {
     const crear = g.id === "ruta" ? deRuta : elemento;
     const items = [...g.pasadas.map(v => crear(v, false, conCuenta)), ...g.proximas.map((v, i) => crear(v, enVivo && i === 0, conCuenta))];
     if (!g.proximas.length) {
-      items.push(el("li", `No habrá más salidas ${fecha === a.fecha ? "hoy" : "este día"}. Puedes buscar otro día con los botones de fecha y hora.`, "vacio"));
+      items.push(el("li", `No hay más salidas ${fecha === a.fecha ? "hoy" : "este día"}. Puedes buscar otro día cambiando de fecha.`, "vacio"));
     }
     $(g.id).replaceChildren(...items);
   }
@@ -288,7 +283,7 @@ function pintar(anunciar) {
 
 function estadoRed() {
   $("red").hidden = navigator.onLine;
-  if (!navigator.onLine) $("red").textContent = "Sin conexión: se usan los horarios guardados.";
+  if (!navigator.onLine) $("red").textContent = "Sin conexión.";
 }
 
 function validar(d) {
@@ -350,7 +345,6 @@ function cambiar(o) {
 
   function actualizarEnlace() {
   if ($("app").hidden) return;
-  /* Formato: /origen/fecha/hora, por ejemplo /tdm/2026-12-25 */
   const partes = [origen];
   if (!enVivo && $("fecha").value) {
     partes.push($("fecha").value);
