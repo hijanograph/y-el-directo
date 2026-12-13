@@ -57,32 +57,37 @@ form input{padding:8px 4px}
 #directos{display:grid;gap:var(--hueco)}
 .viaje,.vacio{padding:16px 20px}
 .anima .viaje,.anima .vacio{animation:entrar .25s ease-out}
-.viaje{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:baseline;gap:4px 10px;font-variant-numeric:tabular-nums}
+/* Contenido centrado; el código queda fijo arriba a la derecha y el margen inferior lo compensa */
+.viaje{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:44px 16px 28px;text-align:center;font-variant-numeric:tabular-nums}
+.horas{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 12px}
 .viaje time{font-size:var(--t-xl);font-weight:700;line-height:1.15;letter-spacing:-.03em}
-.viaje p{flex-basis:100%;margin:0;font-size:var(--t-s)}
+.viaje p{margin:0;font-size:var(--t-s)}
 .llegada,.duracion{font-size:var(--t-s);color:var(--suave)}
-.codigo{margin-left:auto;padding:2px 8px;border-radius:8px;background:var(--campo);font:700 var(--t-xs)/1.6 system-ui,sans-serif;letter-spacing:.02em;color:var(--texto);white-space:nowrap}
-.viaje p.nombre,.viaje p.parada{font-size:var(--t-xs);color:var(--suave)}
+.codigo{padding:2px 8px;border-radius:8px;background:var(--campo);font:700 var(--t-xs)/1.6 system-ui,sans-serif;letter-spacing:.02em;color:var(--texto);white-space:nowrap}
+.viaje .codigo{position:absolute;top:12px;right:12px}
+.viaje p.nombre{font-size:var(--t-xs);color:var(--suave)}
+.viaje p.detalle{font-size:var(--t-xs);color:var(--suave)}
+.viaje p.parada{margin-top:6px;padding:6px 14px;border-radius:var(--radio-s);background:var(--texto);color:var(--caja);font-size:var(--t-s);font-weight:700}
 
-.viaje.siguiente{padding:24px 20px;background:var(--acento);color:var(--sobre)}
-.viaje.siguiente :is(.llegada,.duracion,.nombre,.parada,.cuenta){color:var(--sobre)}
+.viaje.siguiente{padding:48px 20px 36px;background:var(--acento);color:var(--sobre)}
+.viaje.siguiente :is(.llegada,.duracion,.nombre,.detalle,.cuenta){color:var(--sobre)}
+.viaje.siguiente p.parada{background:var(--sobre);color:var(--acento)}
 .siguiente time{font-size:var(--t-hero);line-height:1}
 .siguiente .llegada{font-size:var(--t-l)}
 .siguiente .codigo{background:var(--sobre);color:var(--acento)}
 .viaje p.cuenta{font-size:var(--t-l);font-weight:700}
-.siguiente p.salido{width:max-content;color:var(--aviso)}
 
 .viaje.pasada{background:var(--aviso-fondo)}
 .pasada time,.pasada .llegada{font-weight:500}
-.pasada :is(.llegada,.duracion,.nombre,.parada,time){color:var(--texto)}
+.pasada :is(.llegada,.duracion,.nombre,time){color:var(--texto)}
 .viaje p.salido{font-size:var(--t-xs);font-weight:700;color:var(--aviso)}
-.vacio{grid-column:1/-1;font-size:var(--t-s);color:var(--suave)}
+.vacio{grid-column:1/-1;text-align:center;font-size:var(--t-s);color:var(--suave)}
 
 .ruta{margin-top:var(--hueco);padding:16px}
 .grupo-cabecera{display:flex;align-items:center;justify-content:space-between;gap:var(--hueco);margin:0 4px 12px}
 .ruta h2 small{margin-left:8px;font-size:var(--t-xs);font-weight:400;letter-spacing:0;color:var(--suave)}
 .ruta ol{display:flex;gap:var(--hueco);overflow-x:auto}
-.ruta li{flex:1 0 0;min-width:72px;display:flex;flex-direction:column;gap:2px;padding:12px 8px;border-radius:var(--radio-s);background:var(--campo);text-align:center;font-size:var(--t-xs);line-height:1.35;color:var(--suave);font-variant-numeric:tabular-nums}
+.ruta li{flex:1 0 0;min-width:72px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:12px 8px;border-radius:var(--radio-s);background:var(--campo);text-align:center;font-size:var(--t-xs);line-height:1.35;color:var(--suave);font-variant-numeric:tabular-nums}
 .ruta time{font-size:var(--t-l);font-weight:700;color:var(--texto)}
 .ruta li.pasada{background:var(--aviso-fondo);color:var(--texto)}
 .ruta .salido{color:var(--aviso);font-weight:700}
@@ -118,7 +123,6 @@ footer p{margin:0}
   label input{padding:8px 4px;font-size:var(--t-s)}
   .grupo>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #directos{grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))}
-  #directos .codigo{margin-left:0}
   .ruta h2{position:static}
   .amplio{display:block}
   .movil{display:none}
@@ -137,5 +141,5 @@ footer p{margin:0}
   body{max-width:none;background:#fff;color:#000}
   .viaje,.ruta{break-inside:avoid}
   .viaje.siguiente{background:none;color:#000;border:2px solid #000}
-  .viaje.siguiente :is(.llegada,.duracion,.nombre,.parada,.cuenta){color:#000}
+  .viaje.siguiente :is(.llegada,.duracion,.nombre,.cuenta){color:#000}
 }
