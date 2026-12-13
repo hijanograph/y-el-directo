@@ -1,4 +1,4 @@
-const CACHE = "bus-v3";
+const CACHE = "bus-v4";
 const ARCHIVOS = ["./", "estilos.css", "horarios.json", "icon.svg", "icon-192.png", "manifest.webmanifest"];
 const ESPERA_RED = 4000;
 
@@ -7,7 +7,7 @@ const clave = req => { const u = new URL(req.url); return u.origin + u.pathname;
 self.addEventListener("install", e => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => Promise.allSettled(ARCHIVOS.map(a => c.add(a)))) // un archivo ausente no aborta la instalación
+      .then(c => Promise.allSettled(ARCHIVOS.map(a => c.add(a))))
       .then(() => self.skipWaiting())
   );
 });

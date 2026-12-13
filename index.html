@@ -36,7 +36,8 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
-<header>
+<header class="cabecera">
+<h1>¿... y el directo?</h1>
 <div class="barra">
 <button type="button" id="tema" class="icono" aria-label="Cambiar tema" title="Cambiar tema">
 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
@@ -45,7 +46,6 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </button>
 </div>
-<h1>¿... y el directo?</h1>
 </header>
 <section id="inicio" class="inicio" aria-labelledby="t-inicio" hidden>
 <h2 id="t-inicio">¿Desde dónde sales?</h2>
@@ -59,7 +59,8 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <div class="pagina" id="app" hidden>
 <main id="contenido">
 <div id="panel">
-<div class="controles">
+<div class="controles tarjeta">
+<p id="dia" class="dia"></p>
 <div class="trayecto" role="group" aria-label="Trayecto">
 <label>Origen <select id="origen"></select></label>
 </div>
@@ -70,9 +71,6 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
 </button>
 </form>
-<div class="cabecera-dia">
-<p id="dia" class="dia"></p>
-</div>
 <p id="enlace" class="enlace" role="status"></p>
 <p id="red" class="aviso" role="status" hidden></p>
 <p id="resumen" class="oculto" aria-live="polite"></p>
@@ -87,14 +85,17 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 <button type="button" id="reintentar">Reintentar</button>
 </div>
 <div id="horarios" hidden>
-<section aria-labelledby="t-directos">
+<section class="grupo" aria-labelledby="t-directos">
 <h2 id="t-directos">Directo</h2>
+<ol id="proximo" aria-label="Próxima salida"></ol>
 <ol id="directos"></ol>
 </section>
-<section id="seccion-ruta" class="ruta" aria-labelledby="t-ruta">
+<section id="seccion-ruta" class="grupo ruta" aria-labelledby="t-ruta">
+<div class="grupo-cabecera">
 <h2 id="t-ruta">De ruta<small>con varias paradas</small></h2>
-<p id="nombre-ruta" class="nombre"></p>
-<ol id="ruta" tabindex="0" aria-labelledby="t-ruta"></ol>
+<span class="codigo">M-260</span>
+</div>
+<ol id="ruta" aria-labelledby="t-ruta"></ol>
 </section>
 </div>
 </div>
@@ -102,13 +103,21 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 </main>
 <details class="info" id="info">
 <summary><h2>Sobre esta página</h2></summary>
-<p>Desde la entrada a la red del Consorcio de Transporte Metropolitano del Área de Málaga en mayo de 2026, disfrutamos de una tarifa reducida a cambio de la reducción de algunos servicios, como la información clara y accesible sobre horarios de salida y llegada. Esta web sin ánimo de lucro nace para acabar con dicho problema.</p>
+<div class="info-bloques">
+<p class="info-intro">Desde la entrada a la red del Consorcio de Transporte Metropolitano del Área de Málaga en mayo de 2026, disfrutamos de una tarifa reducida a cambio de la reducción de algunos servicios, como la información clara y accesible sobre horarios de salida y llegada. Esta web sin ánimo de lucro nace para acabar con dicho problema.</p>
+<div>
 <h3>Para comprobar otras fechas</h3>
 <p>Pulsa la fecha para ver todos los directos de ese día. Cambia la hora para ver las salidas a partir de la misma. Para volver, pulsa el botón de actualizar. No se pueden consultar fechas pasadas.</p>
+</div>
+<div>
 <h3>Ten en cuenta</h3>
 <p>No se muestra la posición real del autobús. Los festivos son los de Málaga capital. Las horas de llegada son aproximadas.</p>
+</div>
+<div>
 <h3>Contacto</h3>
-<p>Para dudas, problemas, sugerencias y comentarios, usar el correo hijano.graph@gmail.com</p>
+<p>Para dudas, problemas, sugerencias y comentarios, usar el correo <a href="mailto:hijano.graph@gmail.com">hijano.graph@gmail.com</a></p>
+</div>
+</div>
 </details>
 </div>
 <footer id="pie" hidden></footer>
@@ -116,6 +125,8 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 "use strict";
 const $ = id => document.getElementById(id);
 const MARGEN = 20;
+/* Minutos de un directo entre Torre del Mar y cada parada de Málaga */
+const DURACION_DIRECTO = {estacion: 50, puerto: 45};
 const MIN_ENTRE_CARGAS = 60e3;
 const LUGARES = {tdm: "Torre del Mar", puerto: "Málaga - Puerto", estacion: "Málaga - Estación"};
 let origen = "tdm";
@@ -153,7 +164,7 @@ function circula(frec, f) {
 
 function redondear(h) {
   const [hh, mm] = h.split(":").map(Number);
-  const t = (Math.floor((hh * 60 + mm) / 5) + 1) * 5 % 1440;
+  const t = Math.ceil((hh * 60 + mm) / 5) * 5 % 1440;
   return [Math.floor(t / 60), t % 60].map(n => String(n).padStart(2, "0")).join(":");
 }
 
@@ -167,11 +178,20 @@ function salidas(esRuta, fecha, hora) {
   const hoy = delDia(fecha);
   if (listaDia && !esRuta) return {pasadas: hoy.filter(v => v.faltan < 0 && v.faltan >= -MARGEN), proximas: hoy.filter(v => v.faltan >= 0)};
   const pasadas = [...delDia(sumar(fecha, -1)), ...hoy].filter(v => v.faltan < 0 && v.faltan >= -margen);
-  return {pasadas, proximas: hoy.filter(v => v.faltan >= 0).slice(0, 3)};
+  return {pasadas, proximas: hoy.filter(v => v.faltan >= 0).slice(0, esRuta ? 2 : 3)};
 }
 
 const paraEn = v => origen === "tdm" || v.paradas !== (origen === "puerto" ? "estacion" : "heredia");
-const enParada = v => origen === "puerto" && v.puerto ? {...v, sale: v.puerto} : v;
+function sumarMinutos(h, n) {
+  const [hh, mm] = h.split(":").map(Number), t = (hh * 60 + mm + n) % 1440;
+  return [Math.floor(t / 60), t % 60].map(x => String(x).padStart(2, "0")).join(":");
+}
+function enParada(v) {
+  const sale = origen === "puerto" && v.puerto ? v.puerto : v.sale;
+  if (v.linea === "M-260") return {...v, sale};
+  const parada = origen === "tdm" ? (v.paradas === "heredia" ? "puerto" : "estacion") : origen;
+  return {...v, sale, llega: sumarMinutos(sale, DURACION_DIRECTO[parada])};
+}
 
 function el(tag, texto = "", clase = "") {
   const e = document.createElement(tag);
@@ -197,7 +217,7 @@ function elemento(v, siguiente, conCuenta) {
   if (siguiente) li.setAttribute("aria-current", "true");
   if (siguiente && conCuenta) li.append(el("p", cuenta(v.faltan), "cuenta"));
   li.append(el("span", "Salida", "oculto"), horaEl(v), el("span", `llega ${redondear(v.llega)}`, "llegada"),
-    el("span", `${duracion(v)} de viaje`, "duracion amplio"), el("span", v.linea, "codigo"));
+    el("span", `${duracion(v)} de viaje`, "duracion"), el("span", v.linea, "codigo"));
   const nombre = nombreLinea(v);
   if (nombre) li.append(el("p", nombre, "nombre"));
   if (origen === "tdm" && v.paradas && v.paradas !== "ambas") {
@@ -205,7 +225,7 @@ function elemento(v, siguiente, conCuenta) {
     li.append(el("p", est ? "Solo estación" : "Solo Muelle Heredia", "parada movil"),
       el("p", est ? "Solo estación de autobuses (no para en Muelle Heredia)" : "Solo Muelle Heredia (no para en la estación)", "parada amplio"));
   }
-  if (v.faltan < 0) li.prepend(el("p", "Debería haber salido", "salido"));
+  if (v.faltan < 0) li.prepend(el("p", "Puede haber salido ya", "salido"));
   if (circula(v.frec, v.fecha) === null) li.append(el("p", `Comprobar días: ${v.frec}`, "parada"));
   return li;
 }
@@ -218,7 +238,7 @@ function ordenarNombre(nombre, haciaMalaga) {
   const malagaAlFinal = t >= 0 ? m > t : m > 0;
   return (malagaAlFinal === haciaMalaga ? partes : partes.reverse()).join("-") + directo;
 }
-const nombreLinea = v => ordenarNombre(datos.nombres?.[v.linea] ?? "", v.sentido === "a_malaga");
+const nombreLinea = v => ordenarNombre((datos.nombres?.[v.linea] ?? "").replace(/\s*\(.*?\)/g, ""), v.sentido === "a_malaga");
 
 function duracion(v) {
   const m = (minutos(v.fecha, v.sale, v.fecha, v.llega) + 1440) % 1440, h = Math.floor(m / 60);
@@ -230,7 +250,7 @@ function deRuta(v, siguiente, conCuenta) {
   if (siguiente) li.setAttribute("aria-current", "true");
   li.append(horaEl(v), el("span", `llega ${redondear(v.llega)}`, "amplio"));
   if (siguiente && conCuenta) li.append(el("span", cuenta(v.faltan).replace("Sale en", "en").replace("Sale ahora", "ahora")));
-  if (v.faltan < 0) li.append(el("span", "debería haber salido", "salido"));
+  if (v.faltan < 0) li.append(el("span", "puede haber salido ya", "salido"));
   return li;
 }
 
@@ -269,14 +289,16 @@ function pintar(anunciar) {
   const ctx = JSON.stringify([enVivo, listaDia, fecha, origen]);
   $("horarios").classList.toggle("anima", ctx !== contexto);
   contexto = ctx;
-  const ruta = datos.viajes.find(v => v.linea === "M-260" && v.sentido === sentido);
-  $("nombre-ruta").textContent = ruta ? `M-260 · ${nombreLinea(ruta)}` : "";
   for (const g of grupos) {
-    const crear = g.id === "ruta" ? deRuta : elemento;
-    const items = [...g.pasadas.map(v => crear(v, false, conCuenta)), ...g.proximas.map((v, i) => crear(v, enVivo && i === 0, conCuenta))];
+    const esRuta = g.id === "ruta", crear = esRuta ? deRuta : elemento;
+    const proximas = g.proximas.map((v, i) => crear(v, enVivo && i === 0, conCuenta));
+    /* En directo, la próxima salida tiene su propio lugar, por encima del resto */
+    const destacada = !esRuta && enVivo ? proximas.splice(0, 1) : [];
+    const items = [...g.pasadas.map(v => crear(v, false, conCuenta)), ...proximas];
     if (!g.proximas.length) {
       items.push(el("li", `No hay más salidas ${fecha === a.fecha ? "hoy" : "este día"}. Puedes buscar otro día cambiando de fecha.`, "vacio"));
     }
+    if (!esRuta) $("proximo").replaceChildren(...destacada);
     $(g.id).replaceChildren(...items);
   }
 }
