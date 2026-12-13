@@ -125,7 +125,6 @@ try { const t = localStorage.getItem("tema"); if (t === "dark" || t === "light")
 "use strict";
 const $ = id => document.getElementById(id);
 const MARGEN = 20;
-/* Minutos de un directo entre Torre del Mar y cada parada de Málaga */
 const DURACION_DIRECTO = {estacion: 50, puerto: 45};
 const MIN_ENTRE_CARGAS = 60e3;
 const LUGARES = {tdm: "Torre del Mar", puerto: "Málaga - Puerto", estacion: "Málaga - Estación"};
@@ -215,18 +214,20 @@ function horaEl(v) {
 function elemento(v, siguiente, conCuenta) {
   const li = el("li", "", v.faltan < 0 ? "viaje pasada" : siguiente ? "viaje siguiente" : "viaje");
   if (siguiente) li.setAttribute("aria-current", "true");
-  if (siguiente && conCuenta) li.append(el("p", cuenta(v.faltan), "cuenta"));
+  const cabecera = el("div", "", "viaje-cabecera");
+  cabecera.append(el("p", nombreLinea(v), "nombre"), el("span", v.linea, "codigo"));
   const horas = el("div", "", "horas");
-  horas.append(el("span", "Salida", "oculto"), horaEl(v), el("span", `Llegada: ${redondear(v.llega)}`, "llegada"));
-  li.append(horas, el("span", `${duracion(v)} de viaje`, "duracion amplio"), el("span", v.linea, "codigo"));
-  const nombre = nombreLinea(v);
-  if (nombre) li.append(el("p", nombre, "nombre"));
+  horas.append(el("span", "Salida", "oculto"), horaEl(v));
+  if (conCuenta && v.faltan >= 0) {
+    horas.append(el("span", `(${cuenta(v.faltan).replace("Sale en", "en").replace("Sale ahora", "ahora")})`, "cuenta"));
+  }
+  li.append(cabecera, horas, el("p", `Llegada: ${redondear(v.llega)}`, "llegada"), el("p", `${duracion(v)} de viaje`, "duracion amplio"));
   if (origen === "tdm" && v.paradas && v.paradas !== "ambas") {
     const est = v.paradas === "estacion";
     li.append(el("p", est ? "Solo estación" : "Solo Muelle Heredia", "parada"),
       el("p", est ? "No para en Muelle Heredia" : "No para en la estación", "detalle amplio"));
   }
-  if (v.faltan < 0) li.prepend(el("p", "Puede haber salido ya", "salido"));
+  if (v.faltan < 0) li.append(el("p", "Puede haber salido ya", "salido"));
   if (circula(v.frec, v.fecha) === null) li.append(el("p", `Comprobar días: ${v.frec}`, "parada"));
   return li;
 }
@@ -293,7 +294,6 @@ function pintar(anunciar) {
   for (const g of grupos) {
     const esRuta = g.id === "ruta", crear = esRuta ? deRuta : elemento;
     const proximas = g.proximas.map((v, i) => crear(v, enVivo && i === 0, conCuenta));
-    /* En directo, la próxima salida tiene su propio lugar, por encima del resto */
     const destacada = !esRuta && enVivo ? proximas.splice(0, 1) : [];
     const items = [...g.pasadas.map(v => crear(v, false, conCuenta)), ...proximas];
     if (!g.proximas.length) {
